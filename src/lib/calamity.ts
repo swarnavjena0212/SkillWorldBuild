@@ -88,7 +88,9 @@ export function computeForecast(i: ForecastInput): Forecast {
   }
   intensity = clamp(intensity, 1, 5);
 
-  // Damage before defences: the event's base damage, scaled by intensity.
+  // TODO(human): Design the raw damage curve (damage before defences, in condition %).
+  // Available: CALAMITIES[i.type].baseDamage (12–18), intensity (1–5), i.rank, i.cohortSize, i.wards.
+  // The placeholder below is linear in intensity; replace it with your own balancing.
   const rawDamage = Math.round(CALAMITIES[i.type].baseDamage * (0.6 + 0.25 * intensity));
 
   const defenceShare = (i.defence / 100) * 0.6;
