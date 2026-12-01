@@ -59,10 +59,11 @@ export default function OnboardingPage() {
 
   async function finish() {
     setSaving(true);
+    // Advance to the final screen in the same update that marks onboarding done, so the guard doesn't redirect early.
+    setStep(STEPS - 1);
     completeOnboarding({ skills, experience, goal, dailyMinutes: minutes });
     await saveProfile({ skills, experience, goal, daily_minutes: minutes, onboarding_step: "done" });
     setSaving(false);
-    setStep(STEPS - 1);
   }
 
   if (!hydrated) return <div className="min-h-screen bg-white" />;

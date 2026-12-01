@@ -80,8 +80,11 @@ def classify_rules(question: str) -> dict:
 
 
 def _first_sentences(text: str, n: int = 2) -> str:
-    clean = re.sub(r"[#*`]", "", text).replace("\n", " ")
-    parts = re.split(r"(?<=[.!?])\s+", clean.strip())
+    clean = re.sub(r"(^|\n)#+[^\n]*", r"\1", text)  # headings are already shown with the source title
+    clean = re.sub(r"[*`]", "", clean)
+    # Drop list markers ("- ", "1. ") so excerpts read as prose and never end on a dangling "2.".
+    clean = re.sub(r"(^|\n)\s*(?:\d+\.|-)\s+", r"\1", clean).replace("\n", " ")
+    parts = [p for p in re.split(r"(?<=[.!?])\s+", clean.strip()) if len(p) > 3]
     return " ".join(parts[:n]).strip()
 
 
