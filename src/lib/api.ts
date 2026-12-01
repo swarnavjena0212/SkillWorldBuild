@@ -44,6 +44,7 @@ export interface Health {
   embeddings: string;
   database: string;
   avatar_generation: string;
+  voice?: string;
 }
 
 let healthPromise: Promise<Health | null> | null = null;

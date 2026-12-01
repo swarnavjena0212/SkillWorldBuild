@@ -195,7 +195,8 @@ function AskTab({ health }: { health: Health }) {
   const [sending, setSending] = useState(false);
   const [openSources, setOpenSources] = useState<Record<string, string | null>>({});
   const [rated, setRated] = useState<Record<string, 1 | -1>>({});
-  const [chatMode, setChatMode] = useState<"text" | "voice">("text");
+  // "/mentor#voice" (used by the demo portal) opens straight into voice mode. This tab only renders client-side.
+  const [chatMode, setChatMode] = useState<"text" | "voice">(() => (typeof window !== "undefined" && window.location.hash === "#voice" ? "voice" : "text"));
   const [voiceCfg, setVoiceCfg] = useState<VoiceConfig | null>(null);
   const [prefs, setPrefs] = useState<VoicePrefs | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);

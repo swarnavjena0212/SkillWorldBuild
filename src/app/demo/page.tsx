@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { ArrowRight, Flame, HeartPulse, Shield, Target, TriangleAlert } from "lucide-react";
@@ -21,6 +21,10 @@ import { cn, recentWards } from "@/lib/utils";
 import { playAsPersona } from "@/lib/session";
 import { useNow } from "@/components/shared/Countdown";
 import type { PersonaId } from "@/types/state";
+import { backendHealth, type Health } from "@/lib/api";
+import { FeatureLauncher } from "@/components/demo/FeatureLauncher";
+import { SystemStatus } from "@/components/demo/SystemStatus";
+import { DemoScript } from "@/components/demo/DemoScript";
 
 const TONE = {
   emerald: { chip: "bg-night-900/85 text-emerald-300 ring-emerald-400/50", bar: "from-emerald-400 to-emerald-600" },
@@ -164,6 +168,29 @@ function PersonaGrid() {
   );
 }
 
+function useHealth() {
+  const [health, setHealth] = useState<Health | null | undefined>(undefined);
+  useEffect(() => {
+    void backendHealth().then(setHealth);
+  }, []);
+  return health;
+}
+
+function Portal() {
+  const health = useHealth();
+  const backendLive = health === undefined ? null : !!health;
+  const voiceLive = health === undefined ? null : health?.voice === "gnani";
+  return (
+    <div className="mt-12 grid gap-6 lg:grid-cols-[1fr_340px]">
+      <FeatureLauncher backendLive={backendLive} voiceLive={voiceLive} />
+      <aside className="space-y-5">
+        <SystemStatus />
+        <DemoScript />
+      </aside>
+    </div>
+  );
+}
+
 export default function DemoPage() {
   const hydrated = useHydrated();
 
@@ -174,22 +201,39 @@ export default function DemoPage() {
 
       <header className="relative mx-auto flex max-w-7xl items-center justify-between px-4 py-5 sm:px-6">
         <Logo dark />
-        <ButtonLink href="/" variant="dark" size="sm" className="rounded-full">
-          Back to site
-        </ButtonLink>
+        <div className="flex gap-2">
+          <ButtonLink href="/signup" variant="dark" size="sm" className="hidden rounded-full sm:inline-flex">
+            Create a real account
+          </ButtonLink>
+          <ButtonLink href="/" variant="dark" size="sm" className="rounded-full">
+            Back to site
+          </ButtonLink>
+        </div>
       </header>
 
       <main className="relative mx-auto max-w-7xl px-4 pb-20 sm:px-6">
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="mx-auto max-w-3xl pt-8 text-center">
-          <span className="inline-flex rounded-full border border-white/15 bg-white/5 px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-white/70">Demo players</span>
-          <h1 className="mt-4 text-4xl font-bold tracking-[-0.03em] sm:text-6xl">Same rules. Different habits.</h1>
-          <p className="mx-auto mt-4 max-w-xl text-lg text-white/60">Three learners, one week. See how practising every day, most days, or rarely changes their rank, their home and how hard this week&apos;s event hits.</p>
+          <span className="inline-flex rounded-full border border-white/15 bg-white/5 px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-white/70">Demo portal</span>
+          <h1 className="mt-4 text-4xl font-bold tracking-[-0.03em] sm:text-6xl">Try all of SkillSprint. No sign-up.</h1>
+          <p className="mx-auto mt-4 max-w-xl text-lg text-white/60">Pick a demo learner and jump straight into any feature: the home, the SQL arena, leagues, the AI mentor by text or voice, and the avatar studio.</p>
         </motion.div>
 
-        {hydrated ? <PersonaGrid /> : <div className="mt-12 h-[640px] animate-pulse rounded-[28px] bg-white/[0.03]" />}
+        {hydrated ? <Portal /> : <div className="mt-12 h-[520px] animate-pulse rounded-[28px] bg-white/[0.03]" />}
 
-        <p className="mx-auto mt-10 max-w-2xl text-center text-sm text-white/45">
-          Even the least consistent player never loses what they built: damage is cosmetic, stops at 40% condition, and a one-minute recovery challenge repairs it.
+        <section id="compare" className="mt-20 scroll-mt-6">
+          <div className="mx-auto max-w-3xl text-center">
+            <span className="inline-flex rounded-full border border-white/15 bg-white/5 px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-white/70">Compare the players</span>
+            <h2 className="mt-4 text-3xl font-bold tracking-[-0.03em] sm:text-5xl">Same rules. Different habits.</h2>
+            <p className="mx-auto mt-4 max-w-xl text-lg text-white/60">Three learners, one week. See how practising every day, most days, or rarely changes their rank, their home and how hard this week&apos;s event hits.</p>
+          </div>
+          {hydrated ? <PersonaGrid /> : <div className="mt-12 h-[640px] animate-pulse rounded-[28px] bg-white/[0.03]" />}
+          <p className="mx-auto mt-10 max-w-2xl text-center text-sm text-white/45">
+            Even the least consistent player never loses what they built: damage is cosmetic, stops at 40% condition, and a one-minute recovery challenge repairs it.
+          </p>
+        </section>
+
+        <p className="mx-auto mt-12 max-w-2xl text-center text-xs text-white/40">
+          Demo players are sample learners with generated history. Each one is a separate account on this server, and anything you do while playing them can be reset from the profile menu.
         </p>
       </main>
     </div>

@@ -15,7 +15,7 @@ const LINKS = [
   ["AI Mentor", "#mentor"],
   ["Skills", "#skills"],
   ["Your world", "#world"],
-  ["Demo players", "/demo"],
+  ["Demo portal", "/demo"],
 ] as const;
 
 /** Floating glass pill nav that tightens once the page scrolls. */

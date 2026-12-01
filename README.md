@@ -63,7 +63,7 @@ npm run api      # FastAPI on http://127.0.0.1:8000 (ingests the knowledge base 
 npm run dev      # Next.js on http://localhost:3000
 ```
 
-Open http://localhost:3000, sign up, create your avatar, set your learning preferences and enter your world. Or open **/demo** to compare three demo learners (consistent, moderate, inconsistent).
+Open http://localhost:3000, sign up, create your avatar, set your learning preferences and enter your world. Or open the **demo portal** at **/demo**: pick a demo learner (consistent, moderate or inconsistent), open any feature in one click, see which services are live, and follow a 5-minute presenter script.
 
 Optional: `cp backend/.env.example backend/.env` and add `ANTHROPIC_API_KEY` for live AI answers and `GNANI_API_KEY` (from https://app.gnani.ai/voice) for voice chat. For Postgres + pgvector run `docker compose up -d` and set `DATABASE_URL`.
 

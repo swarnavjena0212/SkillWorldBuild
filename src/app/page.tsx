@@ -70,7 +70,7 @@ export default function LandingPage() {
               <p className="mt-5 text-sm text-muted">
                 Free to start · No card needed ·{" "}
                 <Link href="/demo" className="font-semibold text-violet-700 hover:underline">
-                  See three demo learners
+                  Try the demo portal
                 </Link>
               </p>
             </Reveal>
