@@ -113,6 +113,7 @@ class ProfileUpdate(BaseModel):
 
 class ChatIn(BaseModel):
     message: str = Field(min_length=1, max_length=2000)
+    language: str | None = Field(default=None, max_length=16)  # voice/reply language preference id
 
 
 class FeedbackIn(BaseModel):

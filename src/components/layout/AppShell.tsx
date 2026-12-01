@@ -329,12 +329,15 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!hydrated || auth.status !== "authenticated" || auth.mode !== "server") return;
     let alive = true;
-    serverAuth.me().then((u) => {
-      if (alive && !u) {
-        logout();
-        router.replace("/login");
-      }
-    });
+    serverAuth
+      .me()
+      .then((u) => {
+        if (alive && !u) {
+          logout();
+          router.replace("/login");
+        }
+      })
+      .catch(() => undefined); // backend unreachable or restarting: keep the learner signed in
     return () => {
       alive = false;
     };

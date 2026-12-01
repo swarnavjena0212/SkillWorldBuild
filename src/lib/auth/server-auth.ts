@@ -1,6 +1,6 @@
 "use client";
 
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import type { AuthService, AuthUser, DemoInput, LoginInput, RegisterInput } from "./types";
 
 interface UserOut {
@@ -24,11 +24,13 @@ export const serverAuth: AuthService = {
   async logout() {
     await api("/api/auth/logout", { method: "POST" }).catch(() => undefined);
   },
+  /** null only when the server says the session is invalid; network/server errors are thrown. */
   async me() {
     try {
       return toUser(await api<UserOut>("/api/auth/me"));
-    } catch {
-      return null;
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) return null;
+      throw e;
     }
   },
   async demo(i: DemoInput) {

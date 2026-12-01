@@ -36,11 +36,20 @@ function AvatarStudio() {
   const [notice, setNotice] = useState<{ text: string; ai: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [lastPhoto, setLastPhoto] = useState<Blob | null>(null);
+  // In-memory preview of the learner's photo, shown beside the designer so they can match features by eye.
+  const [reference, setReference] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (hydrated && auth.status !== "authenticated") router.replace("/login");
   }, [hydrated, auth.status, router]);
+
+  useEffect(
+    () => () => {
+      if (reference) URL.revokeObjectURL(reference);
+    },
+    [reference],
+  );
 
   // Release any uploaded image preview when leaving the page.
   useEffect(
@@ -58,6 +67,7 @@ function AvatarStudio() {
       setConfig(result.config);
       setNotice({ text: result.message, ai: result.aiGenerated });
       setLastPhoto(result.aiGenerated ? photo : null); // keep in memory only for "regenerate" with a real model
+      setReference(result.aiGenerated ? null : URL.createObjectURL(photo));
       setStep("customise");
     } catch (e) {
       setError(e instanceof Error ? e.message : "We couldn't create your avatar. Try again or design one without a photo.");
@@ -89,6 +99,7 @@ function AvatarStudio() {
 
   async function save() {
     setSaving(true);
+    setReference(null);
     setAvatar(config);
     await saveProfile({ avatar: config, ...(editing ? {} : { onboarding_step: "preferences" }) });
     setLastPhoto(null);
@@ -192,10 +203,17 @@ function AvatarStudio() {
                   {notice.text}
                 </p>
               )}
-              <AvatarCustomizer value={config} onChange={setConfig} />
+              <AvatarCustomizer value={config} onChange={setConfig} reference={reference} onHideReference={() => setReference(null)} />
               <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6">
                 <div className="flex gap-2">
-                  <Button variant="ghost" onClick={() => setStep("choose")} icon={<ArrowLeft className="h-4 w-4" />}>
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      setReference(null);
+                      setStep("choose");
+                    }}
+                    icon={<ArrowLeft className="h-4 w-4" />}
+                  >
                     Start over
                   </Button>
                   {lastPhoto && (

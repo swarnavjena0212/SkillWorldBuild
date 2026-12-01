@@ -20,7 +20,7 @@ export async function generateAvatar(photo: Blob, style: AvatarStyle): Promise<A
     return {
       config: { ...randomAvatar(style), source: "photo-illustrated" },
       aiGenerated: false,
-      message: "AI avatar generation isn't available in local development mode, so your photo was not processed or saved. Here's an illustrated avatar to customise.",
+      message: "AI avatar generation isn't available in local development mode, so your photo was not processed or saved. It's shown next to the designer on this screen only, so you can match your face shape, skin tone, hair and features by eye.",
     };
   }
   const form = new FormData();

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
+
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from sqlalchemy import delete, func, select
@@ -12,9 +14,10 @@ from ..learner.context import build_context, observations
 from ..learner.recommendations import recommend
 from ..mentor.graph import run_mentor
 from ..mentor.llm import get_llm
-from ..models import ChatMessage, Feedback, LearningEvent, Profile, User
+from ..models import ChatMessage, Feedback, LearningEvent, Profile, User, VoiceUsage
 from ..schemas import ChatIn, FeedbackIn
 from ..security import get_current_user
+from ..voice.voice_config import language as voice_language
 
 router = APIRouter(prefix="/api/mentor", tags=["mentor"])
 
@@ -28,20 +31,30 @@ def _msg_out(m: ChatMessage) -> dict:
     return {"id": m.id, "role": m.role, "content": m.content, "created_at": m.created_at.isoformat(), **(m.meta or {})}
 
 
-@router.post("/chat")
-def chat(body: ChatIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> dict:
+def answer_and_store(db: Session, user: User, message: str, language: str | None = None, channel: str = "text") -> dict:
+    """The single path into the mentor for both text and voice. Stores one unified conversation."""
+    lang = voice_language(language)
     history = [{"role": m.role, "content": m.content} for m in _history(db, user.id, 6)]
-    result = run_mentor(db, user, body.message.strip(), history, get_llm())
-    db.add(ChatMessage(user_id=user.id, role="user", content=body.message.strip()))
+    result = run_mentor(db, user, message, history, get_llm(), reply_instruction=lang.reply_instruction if lang.id != "en" else "", channel=channel)
+    if result["mode"] == "offline" and lang.id != "en":
+        result["notice"] = (result.get("notice") or "") + " Offline answers are only available in English."
+    asked_at = datetime.now(timezone.utc)
+    db.add(ChatMessage(user_id=user.id, role="user", content=message, meta={"channel": channel}, created_at=asked_at))
     reply = ChatMessage(
         user_id=user.id,
+        created_at=asked_at + timedelta(milliseconds=1),  # keeps question-then-answer order stable
         role="assistant",
         content=result["answer"],
-        meta={k: result[k] for k in ("question_type", "mode", "notice", "sources", "recommendations")},
+        meta={**{k: result[k] for k in ("question_type", "mode", "notice", "sources", "recommendations")}, "channel": channel, "language": lang.id},
     )
     db.add(reply)
     db.commit()
     return _msg_out(reply)
+
+
+@router.post("/chat")
+def chat(body: ChatIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> dict:
+    return answer_and_store(db, user, body.message.strip(), body.language, "text")
 
 
 @router.get("/history")
@@ -113,9 +126,9 @@ def set_tracking(body: TrackingIn, user: User = Depends(get_current_user), db: S
 
 @router.delete("/context")
 def clear_context(user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> dict:
-    """Deletes this user's learning events, mentor conversations and feedback. Account and profile remain."""
+    """Deletes this user's learning events, mentor conversations, feedback and voice usage records. Account and profile remain."""
     deleted = {}
-    for model, key in ((LearningEvent, "learning_events"), (ChatMessage, "chat_messages"), (Feedback, "feedback")):
+    for model, key in ((LearningEvent, "learning_events"), (ChatMessage, "chat_messages"), (Feedback, "feedback"), (VoiceUsage, "voice_usage")):
         deleted[key] = db.execute(delete(model).where(model.user_id == user.id)).rowcount
     db.commit()
     return {"deleted": deleted}

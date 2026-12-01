@@ -9,8 +9,11 @@ import {
   CheckCircle2,
   Eye,
   Info,
+  Keyboard,
   Lightbulb,
   Loader2,
+  Mic,
+  Settings2,
   Pause,
   Play,
   Send,
@@ -31,6 +34,11 @@ import { useGameStore } from "@/store/game-store";
 import { useUi } from "@/store/ui-store";
 import { api, ApiError, backendHealth, type Health } from "@/lib/api";
 import { cn, timeAgo } from "@/lib/utils";
+import { SpeakButton } from "@/components/mentor/SpeakButton";
+import { VoiceChat } from "@/components/mentor/VoiceChat";
+import { VoiceSettings } from "@/components/mentor/VoiceSettings";
+import { clearSpeechCache, getVoiceConfig, type VoiceConfig, type VoicePrefs } from "@/lib/voice/client";
+import { speechPlayer } from "@/lib/voice/player";
 
 /* ---------------- API types ---------------- */
 
@@ -61,6 +69,7 @@ interface Msg {
   notice?: string | null;
   sources?: Source[];
   recommendations?: Rec[];
+  channel?: "text" | "voice";
   pending?: boolean;
 }
 interface Concept {
@@ -186,12 +195,24 @@ function AskTab({ health }: { health: Health }) {
   const [sending, setSending] = useState(false);
   const [openSources, setOpenSources] = useState<Record<string, string | null>>({});
   const [rated, setRated] = useState<Record<string, 1 | -1>>({});
+  const [chatMode, setChatMode] = useState<"text" | "voice">("text");
+  const [voiceCfg, setVoiceCfg] = useState<VoiceConfig | null>(null);
+  const [prefs, setPrefs] = useState<VoicePrefs | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
+  const voiceOn = !!voiceCfg?.available && !!prefs?.enabled;
 
   useEffect(() => {
     api<Msg[]>("/api/mentor/history")
       .then(setMessages)
       .catch(() => setMessages([]));
+    getVoiceConfig()
+      .then((c) => {
+        setVoiceCfg(c);
+        setPrefs(c.preferences);
+      })
+      .catch(() => setVoiceCfg(null));
+    return () => speechPlayer.stop();
   }, []);
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -205,7 +226,7 @@ function AskTab({ health }: { health: Health }) {
     const temp: Msg = { id: `tmp-${Date.now()}`, role: "user", content: q, created_at: new Date().toISOString() };
     setMessages((m) => [...(m ?? []), temp, { id: "pending", role: "assistant", content: "", created_at: "", pending: true }]);
     try {
-      const reply = await api<Msg>("/api/mentor/chat", { body: { message: q } });
+      const reply = await api<Msg>("/api/mentor/chat", { body: { message: q, language: prefs?.enabled ? prefs.language : undefined } });
       setMessages((m) => [...(m ?? []).filter((x) => x.id !== "pending"), reply]);
     } catch (e) {
       setMessages((m) => (m ?? []).filter((x) => x.id !== "pending"));
@@ -220,6 +241,16 @@ function AskTab({ health }: { health: Health }) {
     await api("/api/mentor/feedback", { body: { message_id: messageId, rating } }).catch(() => undefined);
   }
 
+  function addVoiceTurn(question: string, answer: Msg) {
+    const temp: Msg = { id: `v-${answer.id}`, role: "user", content: question, created_at: new Date().toISOString(), channel: "voice" };
+    setMessages((m) => [...(m ?? []), temp, answer]);
+  }
+
+  function switchToText(draft?: string) {
+    setChatMode("text");
+    if (draft) setInput(draft);
+  }
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
     void ask(input);
@@ -228,6 +259,27 @@ function AskTab({ health }: { health: Health }) {
   return (
     <div className="grid gap-5 xl:grid-cols-[1fr_300px]">
       <Panel className="flex min-h-[560px] flex-col p-0 sm:p-0">
+        <div className="flex items-center gap-2 border-b border-line px-4 py-3">
+          <div className="flex gap-1 rounded-xl bg-surface p-1" role="tablist" aria-label="Chat mode">
+            {(
+              [
+                ["text", "Text Chat", Keyboard],
+                ["voice", "Voice Chat", Mic],
+              ] as const
+            ).map(([k, l, Icon]) => (
+              <button key={k} role="tab" aria-selected={chatMode === k} onClick={() => (k === "text" ? switchToText() : setChatMode("voice"))} className={cn("flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-bold transition", chatMode === k ? "bg-white text-violet-700 shadow-soft" : "text-muted hover:text-ink")}>
+                <Icon className="h-4 w-4" /> {l}
+              </button>
+            ))}
+          </div>
+          <span className="flex-1" />
+          {voiceCfg && prefs && (
+            <button onClick={() => setSettingsOpen(true)} className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-muted hover:bg-surface hover:text-ink" aria-label="Voice settings">
+              <Settings2 className="h-4 w-4" />
+              <span className="hidden sm:inline">{voiceCfg.languages.find((l) => l.id === prefs.language)?.label} · {prefs.voice}</span>
+            </button>
+          )}
+        </div>
         <div className="flex-1 space-y-5 overflow-y-auto p-5 sm:p-6" aria-live="polite">
           {messages === null && (
             <p className="flex items-center gap-2 text-muted">
@@ -246,7 +298,10 @@ function AskTab({ health }: { health: Health }) {
           {messages?.map((m) =>
             m.role === "user" ? (
               <div key={m.id} className="flex justify-end gap-3">
-                <p className="max-w-[80%] rounded-2xl rounded-tr-md bg-night-900 px-4 py-3 text-white">{m.content}</p>
+                <p className="max-w-[80%] rounded-2xl rounded-tr-md bg-night-900 px-4 py-3 text-white">
+                  {m.channel === "voice" && <Mic className="mr-1.5 inline h-3.5 w-3.5 opacity-70" aria-label="Asked by voice" />}
+                  {m.content}
+                </p>
                 <PlayerAvatar size={32} />
               </div>
             ) : (
@@ -303,7 +358,9 @@ function AskTab({ health }: { health: Health }) {
                           <p className="mt-2 text-xs text-muted">Sentences marked &ldquo;General suggestion&rdquo; are the mentor&apos;s own advice, not from a source.</p>
                         </div>
                       )}
-                      <div className="mt-2 flex justify-end gap-1">
+                      <div className="mt-2 flex items-center justify-end gap-1">
+                        {voiceOn && prefs && <SpeakButton messageId={m.id} text={m.content} language={prefs.language} voice={prefs.voice} />}
+                        <span className="flex-1" />
                         {([1, -1] as const).map((r) => (
                           <button key={r} onClick={() => rate(m.id, r)} className={cn("grid h-7 w-7 place-items-center rounded-lg text-muted hover:bg-white", rated[m.id] === r && "bg-violet-100 text-violet-700")} aria-label={r === 1 ? "Helpful answer" : "Not helpful"}>
                             {r === 1 ? <ThumbsUp className="h-3.5 w-3.5" /> : <ThumbsDown className="h-3.5 w-3.5" />}
@@ -325,6 +382,26 @@ function AskTab({ health }: { health: Health }) {
           )}
           <div ref={endRef} />
         </div>
+        {chatMode === "voice" && voiceCfg && prefs && voiceOn ? (
+          <VoiceChat<Msg> config={voiceCfg} prefs={prefs} onTurn={addVoiceTurn} onSwitchToText={switchToText} />
+        ) : chatMode === "voice" ? (
+          <div className="border-t border-line bg-amber-50/60 p-5 text-center">
+            <p className="font-semibold">Voice chat isn&apos;t available right now</p>
+            <p className="mx-auto mt-1 max-w-md text-sm text-muted">
+              {!voiceCfg ? "Couldn't load voice settings from the server." : !voiceCfg.available ? voiceCfg.reason : "You've switched voice off in your voice settings."}
+            </p>
+            <div className="mt-3 flex justify-center gap-2">
+              <Button size="sm" onClick={() => switchToText()} icon={<Keyboard className="h-4 w-4" />}>
+                Use text chat
+              </Button>
+              {voiceCfg?.available && (
+                <Button size="sm" variant="secondary" onClick={() => setSettingsOpen(true)}>
+                  Voice settings
+                </Button>
+              )}
+            </div>
+          </div>
+        ) : (
         <form onSubmit={submit} className="border-t border-line p-4">
           <div className="flex gap-2">
             <input
@@ -344,6 +421,8 @@ function AskTab({ health }: { health: Health }) {
             {health.llm.startsWith("claude") ? `Answers by ${health.llm}, grounded in your learning data and the SkillSprint knowledge base.` : "Offline mode: no AI model is configured, so answers are assembled from the knowledge base and your data, and labelled as such."}
           </p>
         </form>
+        )}
+        {voiceCfg && prefs && settingsOpen && <VoiceSettings open={settingsOpen} onClose={() => setSettingsOpen(false)} config={voiceCfg} prefs={prefs} onSaved={setPrefs} />}
       </Panel>
       <aside className="space-y-3">
         <p className="text-xs font-bold uppercase tracking-wider text-muted">Try asking</p>
@@ -607,6 +686,7 @@ export default function MentorPage() {
 
   useEffect(() => {
     backendHealth(true).then(setHealth);
+    return () => clearSpeechCache(); // synthesised audio never outlives the mentor page
   }, []);
 
   if (health === undefined)

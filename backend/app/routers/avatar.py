@@ -54,7 +54,7 @@ async def generate(
             "photo_processed": False,
             "image": None,
             "message": "AI avatar generation isn't configured on this server, so your photo was not processed or stored. "
-            "We've started you with an illustrated avatar in the style you picked. Customise it below.",
+            "Your photo is shown next to the designer on this screen only, so you can match your face shape, skin tone, hair and features by eye.",
         }
 
     try:

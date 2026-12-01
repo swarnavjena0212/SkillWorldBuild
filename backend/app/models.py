@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .config import settings
@@ -92,3 +92,32 @@ class KbChunk(Base):
     text: Mapped[str] = mapped_column(Text)
     meta: Mapped[dict] = mapped_column(JSON, default=dict)
     embedding = mapped_column(EmbeddingType)
+
+
+class VoicePreference(Base):
+    """Per-user voice settings. Voice can be switched off entirely."""
+
+    __tablename__ = "voice_preferences"
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    language: Mapped[str] = mapped_column(String(16), default="en")
+    voice: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    speed: Mapped[float] = mapped_column(Float, default=1.0)
+    autoplay: Mapped[bool] = mapped_column(Boolean, default=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+
+
+class VoiceUsage(Base):
+    """Metadata about each speech API call. Never stores audio, transcripts or answer text."""
+
+    __tablename__ = "voice_usage"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_uuid)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(16))  # stt | tts | voice_chat
+    ok: Mapped[bool] = mapped_column(Boolean, default=True)
+    error_kind: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    latency_ms: Mapped[int] = mapped_column(Integer, default=0)
+    audio_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    chars: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    cached: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)

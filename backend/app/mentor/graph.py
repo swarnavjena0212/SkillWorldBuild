@@ -61,6 +61,8 @@ class MentorState(TypedDict, total=False):
     mode: str
     notice: str | None
     recommendations: list[dict]
+    reply_instruction: str
+    channel: str  # "text" or "voice"
 
 
 def classify_rules(question: str) -> dict:
@@ -88,7 +90,14 @@ def _first_sentences(text: str, n: int = 2) -> str:
     return " ".join(parts[:n]).strip()
 
 
-def _system_prompt() -> str:
+VOICE_RULES = (
+    "\n- This answer will be read aloud by a text-to-speech voice. Write in plain spoken sentences: no tables, "
+    "code blocks, headings or symbols, at most 3 short bullets, and keep it to roughly 80-150 words. "
+    "Still cite sources like [S1]; the markers are removed before the answer is spoken."
+)
+
+
+def _system_prompt(reply_instruction: str = "", channel: str = "text") -> str:
     return (
         "You are the SkillSprint AI Career Mentor. You know this learner's actual progress (given in each message) "
         "and you connect their skills to how they are used in real companies.\n"
@@ -101,6 +110,8 @@ def _system_prompt() -> str:
         "- You cannot change XP, scores, rankings or rewards, and must not promise to.\n"
         "- Only SQL is an active skill module today; describe other skills as coming soon on SkillSprint.\n"
         "- Keep answers to roughly 120-250 words with short paragraphs or a few bullets."
+        + (VOICE_RULES if channel == "voice" else "")
+        + (f"\n- Language: {reply_instruction}" if reply_instruction else "")
     )
 
 
@@ -150,7 +161,8 @@ def build_mentor_graph(db: Session, user: User, llm: MentorLLM | None, retriever
             messages = [{"role": m["role"], "content": m["content"]} for m in state.get("history", [])[-6:]]
             messages.append({"role": "user", "content": user_turn})
             try:
-                return {"answer": llm.answer(_system_prompt(), messages), "mode": "llm", "notice": None}
+                system = _system_prompt(state.get("reply_instruction", ""), state.get("channel", "text"))
+                return {"answer": llm.answer(system, messages), "mode": "llm", "notice": None}
             except LLMUnavailable as e:
                 offline = _compose_offline(state, ctx, hits, obs)
                 return {"answer": offline, "mode": "offline", "notice": f"{e} {OFFLINE_NOTICE}"}
@@ -206,9 +218,22 @@ def _compose_offline(state: MentorState, ctx: LearnerContext, hits: list[Hit], o
     return "\n".join(parts)
 
 
-def run_mentor(db: Session, user: User, question: str, history: list[dict], llm: MentorLLM | None) -> dict[str, Any]:
+def run_mentor(
+    db: Session,
+    user: User,
+    question: str,
+    history: list[dict],
+    llm: MentorLLM | None,
+    reply_instruction: str = "",
+    channel: str = "text",
+) -> dict[str, Any]:
+    """Runs the one mentor workflow. Text chat and voice chat both come through here; voice only
+    changes the answer's presentation (spoken style, chosen language), never the reasoning."""
     graph = build_mentor_graph(db, user, llm)
-    final: MentorState = graph.invoke({"question": question, "history": history}, config={"run_name": "skillsprint-mentor", "tags": ["mentor"]})
+    final: MentorState = graph.invoke(
+        {"question": question, "history": history, "reply_instruction": reply_instruction, "channel": channel},
+        config={"run_name": "skillsprint-mentor", "tags": ["mentor", channel]},
+    )
     hits = final.get("hits", [])
     return {
         "answer": final["answer"],

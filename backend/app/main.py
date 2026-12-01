@@ -14,7 +14,8 @@ from .config import settings
 from .db import SessionLocal, init_db
 from .rag.embeddings import get_embedder
 from .rag.ingest import ingest
-from .routers import auth, avatar, learning, mentor
+from .routers import auth, avatar, learning, mentor, voice
+from .voice.voice_config import voice_settings
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
@@ -27,11 +28,13 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title="SkillSprint API", version="0.2.0", lifespan=lifespan)
+app = FastAPI(title="SkillSprint API", version="0.3.0", lifespan=lifespan)
 app.include_router(auth.router)
 app.include_router(learning.router)
 app.include_router(mentor.router)
 app.include_router(avatar.router)
+app.include_router(voice.router)
+app.include_router(voice.mentor_voice)
 
 
 @app.get("/api/health")
@@ -41,5 +44,6 @@ def health() -> dict:
         "llm": f"claude ({settings.mentor_model})" if settings.llm_enabled else "offline (no ANTHROPIC_API_KEY)",
         "embeddings": get_embedder().name,
         "database": "postgresql+pgvector" if settings.is_postgres else "sqlite (development)",
+        "voice": "gnani" if voice_settings.configured else ("disabled" if not voice_settings.enabled else "not configured"),
         "avatar_generation": "configured" if settings.avatar_provider == "http" and settings.avatar_api_url else "not configured",
     }
