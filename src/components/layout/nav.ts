@@ -1,4 +1,4 @@
-import { FolderKanban, Home, House, ShieldHalf, Swords, Trophy, UserRound, type LucideIcon } from "lucide-react";
+import { FolderKanban, Home, House, MessageCircleHeart, ShieldHalf, Swords, Trophy, UserRound, type LucideIcon } from "lucide-react";
 
 export interface NavItem {
   href: string;
@@ -13,6 +13,7 @@ export const NAV: NavItem[] = [
   { href: "/practice", label: "Practice Arena", short: "Arena", icon: Swords },
   { href: "/leagues", label: "Leagues", short: "Leagues", icon: Trophy },
   { href: "/projects", label: "Projects", short: "Projects", icon: FolderKanban },
+  { href: "/mentor", label: "My Mentor", short: "Mentor", icon: MessageCircleHeart },
   { href: "/profile", label: "Skill Profile", short: "Profile", icon: UserRound },
 ];
 

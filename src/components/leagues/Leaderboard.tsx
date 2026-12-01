@@ -2,6 +2,7 @@
 
 import { ChevronDown, ChevronUp, Flame } from "lucide-react";
 import { Avatar } from "@/components/shared/Avatar";
+import { PlayerAvatar } from "@/components/avatar/PlayerAvatar";
 import type { LeagueTier } from "@/data/mock-leagues";
 import { zoneFor, type StandingRow } from "@/lib/league";
 import { cn, fmt } from "@/lib/utils";
@@ -31,7 +32,7 @@ export function Leaderboard({ rows, tier, highlightYou = true }: { rows: Standin
               >
                 {r.rank}
               </span>
-              <Avatar id={r.avatar} size={34} />
+              {r.isYou ? <PlayerAvatar size={34} /> : <Avatar id={r.avatar} size={34} />}
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-bold">{r.isYou ? `${r.name} (you)` : r.name}</span>
                 <span className={cn("flex items-center gap-1 text-xs", r.isYou ? "text-white/70" : "text-muted")}>

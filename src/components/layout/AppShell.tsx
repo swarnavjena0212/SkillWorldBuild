@@ -4,9 +4,11 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Bell, Flame, LogOut, RotateCcw, Share2, UserRound, Users } from "lucide-react";
+import { Bell, Flame, LogOut, Palette, RotateCcw, Share2, UserRound, Users } from "lucide-react";
 import { Logo, LogoMark } from "@/components/shared/Logo";
-import { Avatar } from "@/components/shared/Avatar";
+import { PlayerAvatar } from "@/components/avatar/PlayerAvatar";
+import { signOut } from "@/lib/session";
+import { serverAuth } from "@/lib/auth/server-auth";
 import { ResourceIcon } from "@/components/shared/ResourceIcon";
 import { Modal } from "@/components/shared/Modal";
 import { Button } from "@/components/shared/Button";
@@ -158,7 +160,8 @@ function Notifications() {
 
 function ProfileMenu() {
   const router = useRouter();
-  const { profile, logout, resetDemo, xp } = useGameStore();
+  const { profile, resetDemo, xp } = useGameStore();
+  const isDemo = useGameStore((s) => s.auth.isDemo);
   const toast = useUi((s) => s.toast);
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -169,7 +172,7 @@ function ProfileMenu() {
   return (
     <div className="relative" ref={ref}>
       <button onClick={() => setOpen((o) => !o)} className="flex items-center gap-2 rounded-2xl border border-line bg-white py-1 pl-1 pr-1 hover:bg-surface sm:pr-3" aria-label="Profile menu" aria-expanded={open}>
-        <Avatar id={profile.avatar} size={32} />
+        <PlayerAvatar size={32} />
         <span className="hidden text-left sm:block">
           <span className="block max-w-[120px] truncate text-sm font-bold leading-tight">{profile.name.split(" ")[0]}</span>
           <span className="block text-xs font-semibold text-muted">Level {lvl}</span>
@@ -179,7 +182,7 @@ function ProfileMenu() {
         {open && (
           <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="absolute right-0 top-12 z-50 w-64 rounded-3xl border border-line bg-white p-2 shadow-lift">
             <div className="flex items-center gap-3 border-b border-line px-3 pb-3 pt-2">
-              <Avatar id={profile.avatar} size={40} />
+              <PlayerAvatar size={40} />
               <div className="min-w-0">
                 <p className="truncate font-bold">{profile.name}</p>
                 <p className="truncate text-xs text-muted">{profile.email}</p>
@@ -195,13 +198,19 @@ function ProfileMenu() {
               <button className={item} onClick={() => { setOpen(false); router.push("/demo"); }}>
                 <Users className="h-4 w-4 text-muted" /> Switch demo player
               </button>
-              <button className={item} onClick={() => { setOpen(false); setConfirm(true); }}>
-                <RotateCcw className="h-4 w-4 text-muted" /> Reset demo data
+              <button className={item} onClick={() => { setOpen(false); router.push("/avatar?edit=1"); }}>
+                <Palette className="h-4 w-4 text-muted" /> Edit avatar
               </button>
+              {isDemo && (
+                <button className={item} onClick={() => { setOpen(false); setConfirm(true); }}>
+                  <RotateCcw className="h-4 w-4 text-muted" /> Reset demo data
+                </button>
+              )}
               <button
                 className={cn(item, "text-rose-600")}
-                onClick={() => {
-                  logout();
+                onClick={async () => {
+                  setOpen(false);
+                  await signOut();
                   router.push("/");
                 }}
               >
@@ -286,11 +295,11 @@ function BottomNav() {
   const pathname = usePathname();
   return (
     <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-night-900/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="Main">
-      <div className="grid grid-cols-6">
+      <div className="grid grid-cols-7">
         {NAV.map((n) => {
           const active = isActive(pathname, n.href);
           return (
-            <Link key={n.href} href={n.href} className={cn("flex flex-col items-center gap-1 py-2.5 text-[11px] font-bold", active ? "text-gold-400" : "text-white/55")} aria-current={active ? "page" : undefined}>
+            <Link key={n.href} href={n.href} className={cn("flex flex-col items-center gap-1 py-2.5 text-[10px] font-bold", active ? "text-gold-400" : "text-white/55")} aria-current={active ? "page" : undefined}>
               <n.icon className="h-5 w-5" />
               {n.short}
             </Link>
@@ -304,15 +313,32 @@ function BottomNav() {
 export function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const hydrated = useHydrated();
-  const { auth, onboarded, ensureDaily } = useGameStore();
-  const ready = hydrated && auth.status === "authenticated" && onboarded;
+  const { auth, onboarded, ensureDaily, logout } = useGameStore();
+  const hasAvatar = useGameStore((s) => !!s.profile.avatarConfig);
+  const ready = hydrated && auth.status === "authenticated" && onboarded && (hasAvatar || auth.isDemo);
 
   useEffect(() => {
     if (!hydrated) return;
     if (auth.status !== "authenticated") router.replace("/login");
+    else if (!hasAvatar && !auth.isDemo) router.replace("/avatar");
     else if (!onboarded) router.replace("/onboarding");
     else ensureDaily();
-  }, [hydrated, auth.status, onboarded, router, ensureDaily]);
+  }, [hydrated, auth.status, auth.isDemo, hasAvatar, onboarded, router, ensureDaily]);
+
+  // A server session can expire independently of the saved world: confirm it once per visit.
+  useEffect(() => {
+    if (!hydrated || auth.status !== "authenticated" || auth.mode !== "server") return;
+    let alive = true;
+    serverAuth.me().then((u) => {
+      if (alive && !u) {
+        logout();
+        router.replace("/login");
+      }
+    });
+    return () => {
+      alive = false;
+    };
+  }, [hydrated, auth.status, auth.mode, logout, router]);
 
   if (!ready) return <Splash />;
 

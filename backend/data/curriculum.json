@@ -1,0 +1,42 @@
+{
+  "_note": "Mirror of src/modules/skills/sql/challenges.ts (ids, paths, concepts). Keep in sync when challenges change.",
+  "skills": {
+    "sql": {
+      "name": "SQL",
+      "paths": [
+        { "id": "fundamentals", "title": "SQL Fundamentals", "difficulty": "Easy", "challenges": ["f1", "f2", "f3"] },
+        { "id": "filtering", "title": "Filtering and Sorting", "difficulty": "Easy", "challenges": ["w1", "w2", "w3"] },
+        { "id": "joins", "title": "Joins", "difficulty": "Medium", "challenges": ["j1", "j2", "j3"] },
+        { "id": "aggregations", "title": "Aggregations", "difficulty": "Medium", "challenges": ["a1", "a2", "a3"] },
+        { "id": "subqueries", "title": "Subqueries", "difficulty": "Hard", "challenges": ["s1", "s2"] },
+        { "id": "window", "title": "Window Functions", "difficulty": "Hard", "challenges": ["wf1", "wf2"] },
+        { "id": "advanced", "title": "Advanced SQL", "difficulty": "Hard", "challenges": ["x1", "x2"] }
+      ],
+      "challenges": {
+        "f1": { "title": "Meet the customers", "path": "fundamentals", "concept": "SELECT columns", "difficulty": "Easy" },
+        "f2": { "title": "The product shelf", "path": "fundamentals", "concept": "SELECT *", "difficulty": "Easy" },
+        "f3": { "title": "Friendly column names", "path": "fundamentals", "concept": "Aliases", "difficulty": "Easy" },
+        "w1": { "title": "Mumbai shoppers", "path": "filtering", "concept": "WHERE", "difficulty": "Easy" },
+        "w2": { "title": "Big-ticket orders", "path": "filtering", "concept": "ORDER BY", "difficulty": "Easy" },
+        "w3": { "title": "Affordable electronics", "path": "filtering", "concept": "AND", "difficulty": "Easy" },
+        "j1": { "title": "Who placed each order?", "path": "joins", "concept": "INNER JOIN", "difficulty": "Medium" },
+        "j2": { "title": "What's in the basket?", "path": "joins", "concept": "Joining facts to dimensions", "difficulty": "Medium" },
+        "j3": { "title": "Window shoppers", "path": "joins", "concept": "LEFT JOIN", "difficulty": "Medium" },
+        "a1": { "title": "Customers per city", "path": "aggregations", "concept": "GROUP BY", "difficulty": "Medium" },
+        "a2": { "title": "Top five customers", "path": "aggregations", "concept": "SUM + ORDER BY + LIMIT", "difficulty": "Medium" },
+        "a3": { "title": "Blockbuster categories", "path": "aggregations", "concept": "HAVING", "difficulty": "Medium" },
+        "s1": { "title": "Above average", "path": "subqueries", "concept": "Scalar subquery", "difficulty": "Hard" },
+        "s2": { "title": "Gadget lovers", "path": "subqueries", "concept": "IN subquery", "difficulty": "Hard" },
+        "wf1": { "title": "Spend leaderboard", "path": "window", "concept": "RANK() OVER", "difficulty": "Hard" },
+        "wf2": { "title": "Running revenue", "path": "window", "concept": "Running totals", "difficulty": "Hard" },
+        "x1": { "title": "Month-over-month growth", "path": "advanced", "concept": "CTE + LAG", "difficulty": "Hard" },
+        "x2": { "title": "Best seller per category", "path": "advanced", "concept": "Top-N per group", "difficulty": "Hard" }
+      },
+      "projects": { "retail-performance": { "title": "Retail Business Performance Analysis", "requires_paths": ["joins", "aggregations"] } }
+    }
+  },
+  "catalogue": {
+    "available": ["sql"],
+    "coming_soon": ["python", "dsa", "ai-engineering", "excel", "power-bi", "statistics", "data-analytics", "product-management", "finance", "marketing", "business-strategy"]
+  }
+}

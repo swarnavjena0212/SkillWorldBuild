@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ArrowLeft, BadgeCheck, CheckCircle2, Share2 } from "lucide-react";
 import { Button, ButtonLink } from "@/components/shared/Button";
 import { Logo } from "@/components/shared/Logo";
-import { Avatar } from "@/components/shared/Avatar";
+import { PlayerAvatar } from "@/components/avatar/PlayerAvatar";
 import { BadgeGlyph } from "@/components/shared/BadgeGlyph";
 import { ProgressBar } from "@/components/shared/ui";
 import { LeagueBadge } from "@/components/leagues/LeagueBadge";
@@ -68,7 +68,7 @@ export default function PortfolioPage() {
       <main className="mx-auto max-w-4xl space-y-5 px-4 py-8 sm:px-6">
         <section className="rounded-[28px] border border-line bg-white p-6 shadow-soft sm:p-8">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-            <Avatar id={s.profile.avatar} size={96} />
+            <PlayerAvatar size={96} />
             <div className="flex-1">
               <h1 className="text-4xl font-bold">{s.profile.name}</h1>
               <p className="mt-1 text-lg text-muted">SQL {sk.label} · Data analytics learner</p>

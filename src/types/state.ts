@@ -14,7 +14,7 @@ import type {
 /** Everything persisted for one player. Bump STATE_VERSION when this shape changes. */
 export interface GameData {
   version: number;
-  auth: { status: "guest" | "authenticated"; isDemo: boolean; persona?: PersonaId };
+  auth: { status: "guest" | "authenticated"; isDemo: boolean; persona?: PersonaId; userId?: string; mode?: "server" | "local" };
   onboarded: boolean;
   profile: PlayerProfile;
   xp: number;

@@ -14,6 +14,7 @@ import { RingStat } from "@/components/dashboard/RingStat";
 import { XpChart } from "@/components/dashboard/XpChart";
 import { PathCarousel } from "@/components/dashboard/PathCarousel";
 import { HomeHero } from "@/components/dashboard/HomeHero";
+import { PlayerAvatar } from "@/components/avatar/PlayerAvatar";
 import { useGameStore } from "@/store/game-store";
 import { sqlModule } from "@/modules/skills/sql";
 import { SQL_CHALLENGES } from "@/modules/skills/sql/challenges";
@@ -62,7 +63,7 @@ export default function DashboardPage() {
         {/* Greeting */}
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex flex-wrap items-end justify-between gap-3">
           <div className="flex items-center gap-3">
-            <Avatar id={s.profile.avatar} size={52} className="ring-4 ring-white shadow-soft" />
+            <PlayerAvatar size={52} className="ring-4 ring-white shadow-soft" />
             <div>
               <p className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-violet-600">{greeting}</p>
               <h2 className="text-2xl font-bold tracking-[-0.02em] sm:text-3xl">Welcome back, {first}!</h2>
@@ -217,7 +218,7 @@ export default function DashboardPage() {
               .map((r) => (
                 <li key={r.id} className={cn("flex items-center gap-3 rounded-xl px-2 py-1.5 text-sm", r.isYou && "bg-violet-600 text-white")}>
                   <span className="w-6 text-center font-display font-semibold">{r.rank}</span>
-                  <Avatar id={r.avatar} size={24} />
+                  {r.isYou ? <PlayerAvatar size={24} /> : <Avatar id={r.avatar} size={24} />}
                   <span className="flex-1 truncate font-semibold">{r.isYou ? "You" : r.name}</span>
                   <span className="font-bold tabular-nums">{fmt(r.points)}</span>
                 </li>

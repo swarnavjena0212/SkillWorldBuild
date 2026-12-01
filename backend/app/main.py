@@ -1,0 +1,45 @@
+"""FastAPI application entry point.
+
+Run locally:  uvicorn app.main:app --reload --port 8000   (from the backend/ folder)
+"""
+
+from __future__ import annotations
+
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from .config import settings
+from .db import SessionLocal, init_db
+from .rag.embeddings import get_embedder
+from .rag.ingest import ingest
+from .routers import auth, avatar, learning, mentor
+
+logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    init_db()
+    with SessionLocal() as db:
+        ingest(db)  # no-op when the stored knowledge base already matches the documents on disk
+    yield
+
+
+app = FastAPI(title="SkillSprint API", version="0.2.0", lifespan=lifespan)
+app.include_router(auth.router)
+app.include_router(learning.router)
+app.include_router(mentor.router)
+app.include_router(avatar.router)
+
+
+@app.get("/api/health")
+def health() -> dict:
+    return {
+        "status": "ok",
+        "llm": f"claude ({settings.mentor_model})" if settings.llm_enabled else "offline (no ANTHROPIC_API_KEY)",
+        "embeddings": get_embedder().name,
+        "database": "postgresql+pgvector" if settings.is_postgres else "sqlite (development)",
+        "avatar_generation": "configured" if settings.avatar_provider == "http" and settings.avatar_api_url else "not configured",
+    }

@@ -14,6 +14,7 @@ import { getProject } from "@/data/mock-projects";
 import { getSkillMeta } from "@/modules/skills/catalog";
 import { wait, type ProjectEvaluation } from "@/lib/mock-evaluation";
 import { cn, fmt } from "@/lib/utils";
+import { trackProjectSubmission } from "@/lib/session";
 
 export function ProjectWorkspace({ id }: { id: string }) {
   const project = getProject(id)!;
@@ -84,6 +85,7 @@ export function ProjectWorkspace({ id }: { id: string }) {
     await wait(1400);
     const wasCompleted = s.projects[id]?.status === "completed";
     const res = s.submitProject(id, answers);
+    trackProjectSubmission(id, project.title, res.score, res.passed);
     setEvaluation(res);
     setBusy(false);
     document.getElementById("evaluation")?.scrollIntoView({ behavior: "smooth", block: "start" });

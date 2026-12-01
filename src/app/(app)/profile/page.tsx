@@ -1,14 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { CalendarDays, CheckCircle2, ExternalLink, Flame, Pencil, Share2, Target, Trophy, XCircle } from "lucide-react";
 import { Button, ButtonLink } from "@/components/shared/Button";
 import { Chip, Panel, ProgressBar, Ring, SectionTitle } from "@/components/shared/ui";
-import { Avatar, AVATARS, AVATAR_IDS } from "@/components/shared/Avatar";
+import { PlayerAvatar } from "@/components/avatar/PlayerAvatar";
 import { ResourceIcon } from "@/components/shared/ResourceIcon";
 import { BadgeGlyph } from "@/components/shared/BadgeGlyph";
-import { Modal } from "@/components/shared/Modal";
 import { LeagueBadge } from "@/components/leagues/LeagueBadge";
 import { useGameStore } from "@/store/game-store";
 import { useUi } from "@/store/ui-store";
@@ -24,7 +22,6 @@ import { cn, fmt, timeAgo } from "@/lib/utils";
 export default function ProfilePage() {
   const s = useGameStore();
   const toast = useUi((u) => u.toast);
-  const [editAvatar, setEditAvatar] = useState(false);
   const lp = levelProgress(s.xp);
   const done = challengesCompleted(s);
   const sk = skillLevel(done);
@@ -48,10 +45,10 @@ export default function ProfilePage() {
         <div className="absolute -left-10 -top-24 h-72 w-72 rounded-full bg-violet-600/40 blur-[90px]" />
         <div className="relative flex flex-col gap-6 md:flex-row md:items-center">
           <div className="relative w-fit">
-            <Avatar id={s.profile.avatar} size={112} className="ring-4 ring-white/10" />
-            <button onClick={() => setEditAvatar(true)} className="absolute -bottom-1 -right-1 grid h-9 w-9 place-items-center rounded-full bg-gold-400 text-night-900 shadow-lift hover:bg-gold-300" aria-label="Change avatar">
+            <PlayerAvatar size={112} className="ring-4 ring-white/10" />
+            <Link href="/avatar?edit=1" className="absolute -bottom-1 -right-1 grid h-9 w-9 place-items-center rounded-full bg-gold-400 text-night-900 shadow-lift hover:bg-gold-300" aria-label="Edit avatar">
               <Pencil className="h-4 w-4" />
-            </button>
+            </Link>
           </div>
           <div className="flex-1">
             <p className="text-sm font-bold uppercase tracking-[0.16em] text-gold-300">SkillProof</p>
@@ -260,24 +257,6 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      <Modal open={editAvatar} onClose={() => setEditAvatar(false)} title="Choose your avatar">
-        <div className="grid grid-cols-3 gap-3">
-          {AVATAR_IDS.map((a) => (
-            <button
-              key={a}
-              onClick={() => {
-                s.updateProfile({ avatar: a });
-                setEditAvatar(false);
-                toast({ tone: "success", title: `Looking good, ${AVATARS[a].label}!` });
-              }}
-              className={cn("flex flex-col items-center gap-2 rounded-2xl p-3 ring-2 transition", s.profile.avatar === a ? "ring-violet-500 bg-violet-50" : "ring-transparent hover:bg-surface")}
-            >
-              <Avatar id={a} size={64} />
-              <span className="text-sm font-bold">{AVATARS[a].label}</span>
-            </button>
-          ))}
-        </div>
-      </Modal>
     </div>
   );
 }

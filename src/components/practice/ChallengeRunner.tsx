@@ -19,6 +19,7 @@ import { computeChallengeReward } from "@/lib/rewards";
 import { unlockedPathIds } from "@/lib/progression";
 import { BADGE_MAP } from "@/data/badges";
 import { cn, dateKey } from "@/lib/utils";
+import { trackChallengeAttempt, trackChallengeSkipped } from "@/lib/session";
 
 type Phase = "editing" | "evaluating" | "result" | "skipped";
 
@@ -62,6 +63,7 @@ export function ChallengeRunner({ id }: { id: string }) {
     setPhase("evaluating");
     const r = await sqlModule.evaluate(challenge, code);
     const o = s.submitChallenge(id, r.correct, hints);
+    trackChallengeAttempt(id, r.correct, r.checks.filter((c) => !c.passed).map((c) => c.label), hints);
     setResult(r);
     setOutcome(o);
     setPhase("result");
@@ -386,6 +388,7 @@ export function ChallengeRunner({ id }: { id: string }) {
             onClick={() => {
               setConfirmSkip(false);
               setPhase("skipped");
+              trackChallengeSkipped(id);
             }}
           >
             Skip

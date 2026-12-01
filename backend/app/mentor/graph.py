@@ -1,0 +1,218 @@
+"""The AI Career Mentor workflow, built with LangGraph.
+
+    receive question -> load learner context -> classify -> retrieve knowledge (routed by type)
+        -> [performance only] analyse learner data -> generate answer -> attach recommendations -> END
+
+Each stage is a small node, so new capabilities (for example a "mock interview" route) can be
+added as another node and edge without touching the others.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Any, TypedDict
+
+from langgraph.graph import END, START, StateGraph
+from sqlalchemy.orm import Session
+
+from ..learner.context import LearnerContext, build_context, observations
+from ..learner.recommendations import recommend
+from ..models import User
+from ..rag.retriever import Hit, HybridRetriever
+from .llm import LLMUnavailable, MentorLLM
+
+OFFLINE_NOTICE = (
+    "Offline mode: no language model is configured, so this answer was assembled directly from the "
+    "SkillSprint knowledge base and your learning data. It was not written by an AI model."
+)
+
+# Which knowledge to search for each question type.
+ROUTES: dict[str, dict[str, list[str]]] = {
+    "industry": {"content_type": ["industry", "career"]},
+    "learning": {"content_type": ["concept", "roadmap"]},
+    "project": {"content_type": ["project"]},
+    "performance": {"content_type": ["concept"]},
+    "general": {},
+}
+
+_TOPIC_WORDS = {
+    "joins": ["join", "joins", "left join", "inner join"],
+    "aggregations": ["group by", "aggregat", "having", "sum(", "count("],
+    "subqueries": ["subquer", "sub-quer", "nested quer"],
+    "window-functions": ["window", "rank(", "running total", "lag("],
+    "fundamentals": ["select", "where clause", "order by", "filter"],
+    "careers": ["career", "job", "interview", "role", "hire", "resume"],
+    "projects": ["project", "portfolio"],
+    "learning-roadmap": ["learn next", "after sql", "what should i learn", "roadmap"],
+    "complementary-skills": ["excel", "power bi", "tableau"],
+}
+
+
+class MentorState(TypedDict, total=False):
+    question: str
+    history: list[dict]
+    context: LearnerContext
+    question_type: str
+    route_reason: str
+    topics: list[str]
+    hits: list[Hit]
+    observations: list[str]
+    answer: str
+    mode: str
+    notice: str | None
+    recommendations: list[dict]
+
+
+def classify_rules(question: str) -> dict:
+    """Deterministic router used when no LLM is configured (and as a safety net if it fails)."""
+    q = question.lower()
+    topics = [t for t, words in _TOPIC_WORDS.items() if any(w in q for w in words)]
+    checks = [
+        ("performance", ["struggl", "mistake", "wrong", "weak", "my progress", "how am i", "how i am", "am i doing", "stuck", "keep failing", "why am i", "improve my"]),
+        ("project", ["project", "build", "portfolio", "business problem", "real-world problem", "real world problem", "practice problem"]),
+        ("industry", ["industry", "used in", "use sql", "companies", "company", "career", "job", "interview", "real world", "real-world", "help in", "helps in", "business use"]),
+        ("learning", ["learn next", "learn after", "what should i learn", "after sql", "explain", "what is", "how does", "how do i", "difference", "roadmap"]),
+    ]
+    for qtype, words in checks:
+        if any(w in q for w in words):
+            return {"question_type": qtype, "topics": topics, "reason": f"matched keywords for {qtype}"}
+    return {"question_type": "general", "topics": topics, "reason": "no specific route matched"}
+
+
+def _first_sentences(text: str, n: int = 2) -> str:
+    clean = re.sub(r"[#*`]", "", text).replace("\n", " ")
+    parts = re.split(r"(?<=[.!?])\s+", clean.strip())
+    return " ".join(parts[:n]).strip()
+
+
+def _system_prompt() -> str:
+    return (
+        "You are the SkillSprint AI Career Mentor. You know this learner's actual progress (given in each message) "
+        "and you connect their skills to how they are used in real companies.\n"
+        "Rules:\n"
+        "- Be practical and specific. Use concrete business examples (e-commerce, finance, product analytics). No generic motivation.\n"
+        "- Ground factual claims about industry use, careers and concepts in the numbered sources, citing them like [S1]. "
+        "When you add advice that is not in the sources, start that sentence with 'General suggestion:'.\n"
+        "- Refer to the learner's real data (paths, mistakes, projects) only as given. Never invent numbers about them.\n"
+        "- When suggesting practice, name real SkillSprint challenges, paths or projects from the context.\n"
+        "- You cannot change XP, scores, rankings or rewards, and must not promise to.\n"
+        "- Only SQL is an active skill module today; describe other skills as coming soon on SkillSprint.\n"
+        "- Keep answers to roughly 120-250 words with short paragraphs or a few bullets."
+    )
+
+
+def build_mentor_graph(db: Session, user: User, llm: MentorLLM | None, retriever: HybridRetriever | None = None):
+    retriever = retriever or HybridRetriever(db)
+
+    def load_context(state: MentorState) -> MentorState:
+        return {"context": build_context(db, user)}
+
+    def classify(state: MentorState) -> MentorState:
+        result = None
+        if llm:
+            try:
+                result = llm.classify(state["question"])
+            except (LLMUnavailable, ValueError):
+                result = None
+        result = result or classify_rules(state["question"])
+        return {"question_type": result["question_type"], "topics": result.get("topics", []), "route_reason": result.get("reason", "")}
+
+    def retrieve(state: MentorState) -> MentorState:
+        ctx = state["context"]
+        qtype = state["question_type"]
+        query = state["question"]
+        boost = list(state.get("topics") or [])
+        if qtype == "performance" and ctx.struggles:
+            query += " " + " ".join(s["concept"] for s in ctx.struggles[:2]) + " common mistakes"
+            boost += [s["path"] for s in ctx.struggles[:2]]
+        hits = retriever.search(query, k=4, filters=ROUTES.get(qtype), boost_topics=boost)
+        return {"hits": hits}
+
+    def analyse(state: MentorState) -> MentorState:
+        return {"observations": observations(state["context"])}
+
+    def generate(state: MentorState) -> MentorState:
+        ctx = state["context"]
+        hits = state.get("hits", [])
+        obs = state.get("observations") or []
+        if llm:
+            sources = "\n\n".join(f"[S{i}] {h.title} ({h.meta.get('heading', '')}; {h.meta.get('source')}):\n{h.text}" for i, h in enumerate(hits, 1))
+            facts = "\n".join(f"- {o}" for o in obs)
+            user_turn = (
+                f"LEARNER CONTEXT\n{ctx.prompt_summary()}\n\n"
+                + (f"OBSERVATIONS FROM LEARNING DATA\n{facts}\n\n" if facts else "")
+                + f"SOURCES\n{sources or 'No relevant sources found.'}\n\n"
+                + f"QUESTION ({state['question_type']}): {state['question']}"
+            )
+            messages = [{"role": m["role"], "content": m["content"]} for m in state.get("history", [])[-6:]]
+            messages.append({"role": "user", "content": user_turn})
+            try:
+                return {"answer": llm.answer(_system_prompt(), messages), "mode": "llm", "notice": None}
+            except LLMUnavailable as e:
+                offline = _compose_offline(state, ctx, hits, obs)
+                return {"answer": offline, "mode": "offline", "notice": f"{e} {OFFLINE_NOTICE}"}
+        return {"answer": _compose_offline(state, ctx, hits, obs), "mode": "offline", "notice": OFFLINE_NOTICE}
+
+    def attach_recommendations(state: MentorState) -> MentorState:
+        qtype = state["question_type"]
+        recs = [r.to_dict() for r in recommend(state["context"])]
+        if qtype == "project":
+            recs.sort(key=lambda r: r["kind"] not in ("project", "skillproof"))
+        elif qtype == "performance":
+            recs.sort(key=lambda r: r["kind"] not in ("revise", "habit"))
+        wants = qtype in ("performance", "project", "learning") or "next" in state["question"].lower()
+        return {"recommendations": recs[:3] if wants else []}
+
+    g = StateGraph(MentorState)
+    g.add_node("load_context", load_context)
+    g.add_node("classify", classify)
+    g.add_node("retrieve", retrieve)
+    g.add_node("analyse", analyse)
+    g.add_node("generate", generate)
+    g.add_node("recommend", attach_recommendations)
+    g.add_edge(START, "load_context")
+    g.add_edge("load_context", "classify")
+    g.add_edge("classify", "retrieve")
+    g.add_conditional_edges("retrieve", lambda s: "analyse" if s["question_type"] == "performance" else "generate", {"analyse": "analyse", "generate": "generate"})
+    g.add_edge("analyse", "generate")
+    g.add_edge("generate", "recommend")
+    g.add_edge("recommend", END)
+    return g.compile()
+
+
+def _compose_offline(state: MentorState, ctx: LearnerContext, hits: list[Hit], obs: list[str]) -> str:
+    """Transparent, non-AI answer: retrieved knowledge plus the learner's own data, clearly sourced."""
+    parts: list[str] = []
+    if state["question_type"] == "performance":
+        parts.append("**What your learning data shows:**")
+        parts += [f"- {o}" for o in (obs or observations(ctx))]
+    if hits:
+        parts.append("**From the SkillSprint knowledge base:**")
+        for i, h in enumerate(hits[:3], 1):
+            heading = f" ({h.meta.get('heading')})" if h.meta.get("heading") else ""
+            parts.append(f"- **{h.title}**{heading} [S{i}]: {_first_sentences(h.text, 3)}")
+    done = [p["title"] for p in ctx.paths if p["pct"] >= 0.6]
+    if state["question_type"] != "performance" and (done or ctx.struggles):
+        parts.append("**How this connects to your progress:**")
+        if done:
+            parts.append(f"- You've worked through {', '.join(done)}, so the examples above use skills you already practise.")
+        if ctx.struggles:
+            parts.append(f"- {ctx.struggles[0]['concept']} is still tripping you up, so revisit it before harder material.")
+    if not parts:
+        parts.append("I couldn't find anything in the knowledge base for that question yet. Try asking how SQL is used in industry, what to learn next, or which project to build.")
+    return "\n".join(parts)
+
+
+def run_mentor(db: Session, user: User, question: str, history: list[dict], llm: MentorLLM | None) -> dict[str, Any]:
+    graph = build_mentor_graph(db, user, llm)
+    final: MentorState = graph.invoke({"question": question, "history": history}, config={"run_name": "skillsprint-mentor", "tags": ["mentor"]})
+    hits = final.get("hits", [])
+    return {
+        "answer": final["answer"],
+        "question_type": final["question_type"],
+        "route_reason": final.get("route_reason"),
+        "mode": final["mode"],
+        "notice": final.get("notice"),
+        "sources": [h.to_source(i) for i, h in enumerate(hits, 1)],
+        "recommendations": final.get("recommendations", []),
+    }

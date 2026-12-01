@@ -1,3 +1,5 @@
+import type { AvatarConfig } from "./avatar";
+
 export type ResourceKey = "wood" | "stone" | "gold" | "gems";
 export type Resources = Record<ResourceKey, number>;
 export type Cost = Partial<Record<ResourceKey, number>>;
@@ -97,6 +99,10 @@ export interface PlayerProfile {
   experience: ExperienceLevel;
   dailyMinutes: number;
   joinedAt: number;
+  /** Learning goal chosen in onboarding: improve | career | projects | explore. */
+  goal?: string;
+  /** Custom avatar. Contains design choices or a generated illustration, never the original photo. */
+  avatarConfig?: AvatarConfig;
 }
 
 export interface ChallengeLogEntry {

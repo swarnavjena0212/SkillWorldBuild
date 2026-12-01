@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { ArrowRight, Flame, HeartPulse, Shield, Target, TriangleAlert } from "lucide-react";
@@ -9,7 +9,6 @@ import { Avatar } from "@/components/shared/Avatar";
 import { Button, ButtonLink } from "@/components/shared/Button";
 import { LeagueBadge } from "@/components/leagues/LeagueBadge";
 import { IsoWorld } from "@/components/world/IsoWorld";
-import { useGameStore } from "@/store/game-store";
 import { useHydrated } from "@/store/use-hydrated";
 import { useUi } from "@/store/ui-store";
 import { createPersonaState, PERSONAS } from "@/data/mock-user";
@@ -19,6 +18,7 @@ import { accuracy, challengesCompleted, defenceStrength, houseTier } from "@/lib
 import { CALAMITIES, computeForecast, weeklyEventType } from "@/lib/calamity";
 import { WEEK_MS, weekBounds } from "@/lib/league";
 import { cn, recentWards } from "@/lib/utils";
+import { playAsPersona } from "@/lib/session";
 import { useNow } from "@/components/shared/Countdown";
 import type { PersonaId } from "@/types/state";
 
@@ -52,15 +52,21 @@ function usePersonaSnapshots(ready: boolean, now: number) {
 
 function PersonaGrid() {
   const router = useRouter();
-  const loadPersona = useGameStore((s) => s.loadPersona);
   const toast = useUi((u) => u.toast);
   const now = useNow(60_000);
   const snaps = usePersonaSnapshots(true, now);
+  const [loading, setLoading] = useState<PersonaId | null>(null);
 
-  function play(id: PersonaId, name: string) {
-    loadPersona(id);
-    toast({ tone: "reward", title: `Playing as ${name}`, body: "Switch players any time from the profile menu." });
-    router.push("/dashboard");
+  async function play(id: PersonaId, name: string) {
+    setLoading(id);
+    try {
+      await playAsPersona(id);
+      toast({ tone: "reward", title: `Playing as ${name}`, body: "Switch players any time from the profile menu." });
+      router.push("/dashboard");
+    } catch (e) {
+      toast({ tone: "warning", title: "Couldn't load that demo player", body: e instanceof Error ? e.message : undefined });
+      setLoading(null);
+    }
   }
 
   return (
@@ -147,8 +153,8 @@ function PersonaGrid() {
                     </>
                   )}
 
-                  <Button variant={meta.tone === "emerald" ? "emerald" : meta.tone === "amber" ? "gold" : "primary"} className="mt-5 w-full rounded-full" onClick={() => play(meta.id, meta.name.split(" ")[0])}>
-                    Play as {meta.name.split(" ")[0]} <ArrowRight className="h-4 w-4" />
+                  <Button variant={meta.tone === "emerald" ? "emerald" : meta.tone === "amber" ? "gold" : "primary"} className="mt-5 w-full rounded-full" onClick={() => play(meta.id, meta.name.split(" ")[0])} disabled={!!loading}>
+                    {loading === meta.id ? "Loading…" : <>Play as {meta.name.split(" ")[0]} <ArrowRight className="h-4 w-4" /></>}
                   </Button>
                 </div>
               </motion.article>

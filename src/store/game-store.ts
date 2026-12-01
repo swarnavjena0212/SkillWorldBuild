@@ -3,8 +3,9 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import type { GameData, PersonaId } from "@/types/state";
+import type { AvatarConfig } from "@/types/avatar";
 import { STATE_VERSION } from "@/types/state";
-import type { ActivityItem, AvatarId, BuildingId, CalamityEvent, CalamityType, ExperienceLevel, NotificationItem } from "@/types/game";
+import type { ActivityItem, BuildingId, CalamityEvent, CalamityType, ExperienceLevel, NotificationItem } from "@/types/game";
 import { createDemoState, createGuestState, createNewPlayer, createPersonaState } from "@/data/mock-user";
 import { BADGES, type BadgeDef } from "@/data/badges";
 import { BUILDING_MAP } from "@/data/buildings";
@@ -27,12 +28,13 @@ export interface ChallengeOutcome {
 }
 
 interface Actions {
-  signup: (name: string, email: string) => void;
-  login: (email: string) => void;
+  /** Begins a session for an authenticated user, restoring their saved world when one exists. */
+  startSession: (user: { id: string; name: string; email: string; mode: "server" | "local" }, saved: GameData | null) => void;
   demoLogin: () => void;
-  loadPersona: (id: PersonaId) => void;
+  loadPersona: (id: PersonaId, session?: { userId: string; mode: "server" | "local" }) => void;
   logout: () => void;
-  completeOnboarding: (p: { interests: string[]; skills: string[]; experience: ExperienceLevel; dailyMinutes: number; avatar: AvatarId }) => void;
+  setAvatar: (config: AvatarConfig) => void;
+  completeOnboarding: (p: { skills: string[]; experience: ExperienceLevel; dailyMinutes: number; goal: string }) => void;
   ensureDaily: () => void;
   submitChallenge: (challengeId: string, correct: boolean, hintsUsed: number) => ChallengeOutcome;
   upgradeBuilding: (id: BuildingId) => { ok: boolean; newBadges: BadgeDef[] };
@@ -83,31 +85,27 @@ export const useGameStore = create<GameStore>()(
     (set, get) => ({
       ...createGuestState(),
 
-      signup: (name, email) => set(createNewPlayer(name, email)),
-
-      login: (email) => {
-        const s = get();
-        if (s.profile.email && s.profile.email.toLowerCase() === email.toLowerCase()) {
-          set({ auth: { ...s.auth, status: "authenticated" } });
-          return;
-        }
-        // Mock auth: unknown accounts sign in to a sample world under their own name.
-        const local = email.split("@")[0].replace(/[._-]+/g, " ");
-        const name = local.replace(/\b\w/g, (m) => m.toUpperCase()) || "Learner";
-        const demo = withSilentBadges(createDemoState());
-        set({ ...demo, auth: { status: "authenticated", isDemo: false }, profile: { ...demo.profile, name, email } });
+      startSession: (user, saved) => {
+        const auth = { status: "authenticated" as const, isDemo: false, userId: user.id, mode: user.mode };
+        if (saved && saved.version === STATE_VERSION) set({ ...saved, auth });
+        else set({ ...createNewPlayer(user.name, user.email), auth });
       },
 
       demoLogin: () => set(withSilentBadges(createDemoState())),
 
-      loadPersona: (id) => set(withSilentBadges(createPersonaState(id))),
+      loadPersona: (id, session) => {
+        const state = withSilentBadges(createPersonaState(id));
+        set({ ...state, auth: { ...state.auth, userId: session?.userId, mode: session?.mode } });
+      },
+
+      setAvatar: (config) => set((s) => ({ profile: { ...s.profile, avatarConfig: config } })),
 
       logout: () => set((s) => ({ auth: { ...s.auth, status: "guest" } })),
 
       completeOnboarding: (p) =>
         set((s) => ({
           onboarded: true,
-          profile: { ...s.profile, ...p },
+          profile: { ...s.profile, ...p, interests: p.skills },
           activity: [activity({ kind: "achievement", title: "Your world was founded", detail: `${p.experience} · ${p.dailyMinutes} min a day` }), ...s.activity],
         })),
 
