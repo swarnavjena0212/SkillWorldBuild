@@ -35,7 +35,7 @@ function Sidebar() {
   const { streak, league, profile, wardDays } = useGameStore();
   const tier = TIER_MAP[league.tier];
   return (
-    <aside className="fixed inset-y-0 left-0 z-30 hidden w-[260px] flex-col bg-night-900 px-4 py-6 text-white lg:flex">
+    <aside className="fixed inset-y-3 left-3 z-30 hidden w-[248px] flex-col overflow-y-auto rounded-[28px] bg-night-900 px-4 py-6 text-white shadow-lift lg:flex">
       <Logo dark href="/dashboard" className="px-2" />
       <nav className="mt-8 flex flex-col gap-1" aria-label="Main">
         {NAV.map((n) => {
@@ -237,7 +237,7 @@ function TopBar() {
   const lp = levelProgress(xp);
   const title = [...NAV, ...SECONDARY_NAV].find((n) => isActive(pathname, n.href))?.label ?? "SkillSprint";
   return (
-    <header className="sticky top-0 z-20 border-b border-line/70 bg-surface/85 backdrop-blur-md">
+    <header className="sticky top-0 z-20 bg-[#f2f0fb]/75 backdrop-blur-xl">
       <div className="flex h-16 items-center gap-3 px-4 sm:px-6">
         <Link href="/dashboard" className="lg:hidden" aria-label="Home">
           <LogoMark size={34} />
@@ -314,9 +314,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   if (!ready) return <Splash />;
 
   return (
-    <div className="min-h-screen">
+    <div className="relative min-h-screen bg-[#f2f0fb]">
+      <div className="pointer-events-none fixed -right-40 -top-40 h-[520px] w-[520px] rounded-full bg-violet-300/30 blur-[120px]" aria-hidden />
+      <div className="pointer-events-none fixed -bottom-40 left-1/3 h-[420px] w-[420px] rounded-full bg-sky-200/40 blur-[120px]" aria-hidden />
       <Sidebar />
-      <div className="lg:pl-[260px]">
+      <div className="relative lg:pl-[272px]">
         <TopBar />
         <main className="mx-auto w-full max-w-[1400px] px-4 pb-28 pt-6 sm:px-6 lg:pb-12">{children}</main>
       </div>
