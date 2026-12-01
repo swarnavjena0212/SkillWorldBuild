@@ -131,7 +131,7 @@ export function ProjectWorkspace({ id }: { id: string }) {
               <ResourceIcon kind="stone" size={16} /> {project.rewards.stone}
             </span>
             <span className="flex items-center gap-1 text-gold-300">
-              <Hammer className="h-4 w-4" /> Unlocks the Workshop
+              <Hammer className="h-4 w-4" /> Unlocks your Workspace
             </span>
           </div>
         </div>

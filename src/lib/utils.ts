@@ -55,3 +55,17 @@ export function seeded(seed: number) {
 export const uid = () => Math.random().toString(36).slice(2, 10);
 
 export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
+/** Wards are earned per daily challenge and last 7 days on a rolling basis. */
+export function recentWards(days: string[], now: number = Date.now()) {
+  const today = dateKey(new Date(now));
+  return days.filter((d) => {
+    const age = daysBetween(d, today);
+    return age >= 0 && age < 7;
+  });
+}
+
+/** The last 7 calendar days, oldest first, ending today. */
+export function last7Days(now: number = Date.now()) {
+  return Array.from({ length: 7 }, (_, i) => dateKey(new Date(now - (6 - i) * 86_400_000)));
+}

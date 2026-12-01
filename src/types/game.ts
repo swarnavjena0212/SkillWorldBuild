@@ -15,7 +15,7 @@ export type BuildingId =
   | "windows"
   | "garden"
   | "fence"
-  | "tower"
+  | "furniture"
   | "workshop";
 
 export type BuildingLevels = Record<BuildingId, number>;

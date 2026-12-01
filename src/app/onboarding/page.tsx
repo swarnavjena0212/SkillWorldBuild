@@ -91,7 +91,7 @@ export default function OnboardingPage() {
             {step === 0 && (
               <div className="flex flex-col items-center pt-6 text-center">
                 <motion.div initial={{ scale: 0.6, rotate: -8 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring" }} className="grid h-24 w-24 place-items-center rounded-[28px] bg-gold-400 text-5xl shadow-[0_0_60px_rgba(252,201,63,0.45)]">
-                  🏰
+                  🏡
                 </motion.div>
                 <h1 className="mt-8 text-4xl font-bold sm:text-5xl">Welcome to SkillSprint, {first}.</h1>
                 <p className="mt-3 text-xl text-white/70">Your journey starts here.</p>
@@ -244,7 +244,7 @@ export default function OnboardingPage() {
             {step === 6 && (
               <div className="flex flex-col items-center text-center">
                 <div className="w-full max-w-lg overflow-hidden rounded-[32px] ring-1 ring-white/15">
-                  <IsoWorld buildings={{ foundation: 0, walls: 0, roof: 0, windows: 0, garden: 0, fence: 0, tower: 0, workshop: 0 }} view="compact" className="aspect-[16/10]" />
+                  <IsoWorld buildings={{ foundation: 0, walls: 0, roof: 0, windows: 0, garden: 0, fence: 0, furniture: 0, workshop: 0 }} view="compact" className="aspect-[16/10]" />
                 </div>
                 <h1 className="mt-8 text-4xl font-bold sm:text-5xl">Your world is waiting.</h1>
                 <p className="mt-3 text-xl text-white/70">Let&apos;s build something extraordinary.</p>

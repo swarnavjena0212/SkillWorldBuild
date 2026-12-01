@@ -2,22 +2,22 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { ArrowRight, CheckCircle2, Clock, Flame, Hammer, Shield, Sparkles, Target, TriangleAlert } from "lucide-react";
+import { ArrowRight, CheckCircle2, Clock, Flame, Hammer, Shield, Sparkles, Target } from "lucide-react";
 import { ButtonLink } from "@/components/shared/Button";
-import { Chip, difficultyTone, Panel, ProgressBar, SectionTitle } from "@/components/shared/ui";
+import { Chip, difficultyTone, Panel, SectionTitle } from "@/components/shared/ui";
 import { ResourceIcon } from "@/components/shared/ResourceIcon";
 import { Avatar } from "@/components/shared/Avatar";
 import { ActivityFeed } from "@/components/shared/ActivityFeed";
 import { Countdown, useNow } from "@/components/shared/Countdown";
 import { LeagueBadge } from "@/components/leagues/LeagueBadge";
-import { IsoWorld } from "@/components/world/IsoWorld";
 import { RingStat } from "@/components/dashboard/RingStat";
 import { XpChart } from "@/components/dashboard/XpChart";
 import { PathCarousel } from "@/components/dashboard/PathCarousel";
+import { HomeHero } from "@/components/dashboard/HomeHero";
 import { useGameStore } from "@/store/game-store";
 import { sqlModule } from "@/modules/skills/sql";
 import { SQL_CHALLENGES } from "@/modules/skills/sql/challenges";
-import { accuracy, challengesCompleted, conceptsMastered, defenceStrength, houseTier, levelProgress, skillLevel, unlockedPathIds } from "@/lib/progression";
+import { accuracy, challengesCompleted, conceptsMastered, levelProgress, skillLevel, unlockedPathIds } from "@/lib/progression";
 import { computeChallengeReward } from "@/lib/rewards";
 import { getStandings, zoneFor } from "@/lib/league";
 import { TIER_MAP } from "@/data/mock-leagues";
@@ -40,15 +40,13 @@ export default function DashboardPage() {
     ? computeChallengeReward({ difficulty: daily.difficulty, correct: true, hintsUsed: 0, alreadyCompleted: s.learning.completed.includes(daily.id), isDaily: true, workshopLevel: s.buildings.workshop, streak: s.streak.current })
     : null;
 
-  const house = houseTier(s.buildings);
-  const defence = defenceStrength(s.buildings);
-  const openDamage = s.world.events.filter((e) => !e.repaired);
   const unlocked = unlockedPathIds(sqlModule.paths, s.learning.completed, s.profile.experience);
 
   const standings = getStandings({ name: s.profile.name, avatar: s.profile.avatar, points: s.league.points, streak: s.streak.current }, now);
   const me = standings.find((r) => r.isYou)!;
   const zone = zoneFor(me.rank, standings.length, tier);
   const done = challengesCompleted(s);
+  const projectDone = s.projects["retail-performance"]?.status === "completed";
   const sk = skillLevel(done);
 
   const days = (n: number) =>
@@ -61,76 +59,34 @@ export default function DashboardPage() {
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
       {/* ================= LEFT ================= */}
       <div className="min-w-0 space-y-5">
-        {/* Greeting banner */}
-        <motion.section
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-          className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-violet-600 via-violet-700 to-night-800 p-6 text-white shadow-lift sm:p-8"
-        >
-          <div className="bg-grid absolute inset-0 opacity-30" />
-          <div className="absolute -right-10 -top-10 h-56 w-56 rounded-full bg-fuchsia-400/30 blur-[70px]" />
-          <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center">
-            <div className="min-w-0 flex-1">
-              <p className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-white/60">{greeting}</p>
-              <h2 className="mt-1 text-3xl font-bold tracking-[-0.02em] sm:text-4xl">Welcome back, {first}!</h2>
-              <p className="mt-2 max-w-md text-white/75">
-                {lp.toNext > 0 ? <>You&apos;re <b className="text-white">{fmt(lp.toNext)} XP</b> from level {lp.level + 1}. </> : null}
-                {dailyDone ? "Today's challenge is done. Nice work!" : "Today's challenge is waiting."}
-              </p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <span className="flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-sm font-bold backdrop-blur">
-                  <span className="grid h-5 w-5 place-items-center rounded-full bg-gold-400 text-[11px] text-night-900">{lp.level}</span> Level {lp.level}
-                </span>
-                <span className="flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-sm font-bold backdrop-blur">
-                  <ResourceIcon kind="xp" size={14} /> {fmt(s.xp)} XP
-                </span>
-                <Link href="/leagues" className="flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-sm font-bold backdrop-blur hover:bg-white/25">
-                  <LeagueBadge tier={s.league.tier} size={14} /> {tier.name}
-                </Link>
-                <span className="flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-sm font-bold backdrop-blur">
-                  <Flame className="h-4 w-4 text-orange-300" /> {s.streak.current} days
-                </span>
-              </div>
-              <div className="mt-5 flex flex-wrap gap-2">
-                {daily && !dailyDone && (
-                  <ButtonLink href={`/practice/${daily.id}`} variant="gold" className="rounded-full" icon={<Target className="h-4 w-4" />}>
-                    Resume daily challenge
-                  </ButtonLink>
-                )}
-                <ButtonLink href="/world" variant="dark" className="rounded-full">
-                  Visit My World <ArrowRight className="h-4 w-4" />
-                </ButtonLink>
-              </div>
-            </div>
-            {/* illustration */}
-            <div className="relative mx-auto h-44 w-52 shrink-0 sm:mx-0">
-              <motion.div animate={{ y: [0, -8, 0] }} transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }} className="absolute left-1/2 top-2 -translate-x-1/2">
-                <Avatar id={s.profile.avatar} size={132} className="shadow-[0_20px_50px_-10px_rgba(0,0,0,0.5)] ring-4 ring-white/20" />
-              </motion.div>
-              {(
-                [
-                  ["wood", "left-0 top-6", 0],
-                  ["stone", "right-0 top-12", 0.6],
-                  ["gold", "bottom-2 left-6", 1.2],
-                ] as const
-              ).map(([k, pos, d]) => (
-                <motion.span
-                  key={k}
-                  animate={{ y: [0, -6, 0] }}
-                  transition={{ duration: 3, repeat: Infinity, delay: d, ease: "easeInOut" }}
-                  className={`absolute ${pos} flex items-center gap-1 rounded-2xl bg-white px-2.5 py-1.5 text-sm font-bold text-ink shadow-lift`}
-                >
-                  <ResourceIcon kind={k} size={16} /> {fmt(s.resources[k])}
-                </motion.span>
-              ))}
+        {/* Greeting */}
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex flex-wrap items-end justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <Avatar id={s.profile.avatar} size={52} className="ring-4 ring-white shadow-soft" />
+            <div>
+              <p className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-violet-600">{greeting}</p>
+              <h2 className="text-2xl font-bold tracking-[-0.02em] sm:text-3xl">Welcome back, {first}!</h2>
+              <p className="text-sm text-muted">{lp.toNext > 0 ? `${fmt(lp.toNext)} XP to level ${lp.level + 1}. ` : ""}{dailyDone ? "Today's challenge is done." : "Today's challenge is waiting."}</p>
             </div>
           </div>
-        </motion.section>
+          <div className="flex flex-wrap gap-2">
+            <span className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-sm font-bold shadow-soft">
+              <span className="grid h-5 w-5 place-items-center rounded-full bg-violet-600 text-[11px] text-white">{lp.level}</span> {fmt(s.xp)} XP
+            </span>
+            <Link href="/leagues" className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-sm font-bold shadow-soft hover:bg-surface">
+              <LeagueBadge tier={s.league.tier} size={16} /> {tier.name}
+            </Link>
+            <span className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-sm font-bold shadow-soft">
+              <Flame className="h-4 w-4 text-orange-500" /> {s.streak.current} days
+            </span>
+          </div>
+        </motion.div>
+
+        <HomeHero />
 
         <PathCarousel completed={s.learning.completed} unlocked={unlocked} />
 
-        <div className="grid gap-5 lg:grid-cols-2">
+        <div>
           {/* Daily challenge */}
           <section className="relative flex flex-col overflow-hidden rounded-[28px] border-2 border-gold-400 bg-white p-6 shadow-soft">
             <div className="absolute -right-10 -top-10 h-36 w-36 rounded-full bg-gold-300/40 blur-2xl" />
@@ -192,41 +148,7 @@ export default function DashboardPage() {
             )}
           </section>
 
-          {/* World preview */}
-          <section className="flex flex-col overflow-hidden rounded-[28px] border border-line bg-white shadow-soft">
-            <Link href="/world" className="relative block h-44" aria-label="Visit My World">
-              <IsoWorld buildings={s.buildings} condition={s.world.condition} view="compact" className="absolute inset-0 transition duration-500 hover:scale-[1.03]" />
-              {openDamage.length > 0 && (
-                <span className="absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-amber-400 px-3 py-1 text-xs font-bold text-night-900 shadow">
-                  <TriangleAlert className="h-3.5 w-3.5" /> Needs repair
-                </span>
-              )}
-            </Link>
-            <div className="flex flex-1 flex-col p-5">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.14em] text-violet-600">My World · Lv {house.level}</p>
-                  <h3 className="text-xl font-semibold">{house.name}</h3>
-                </div>
-                <div className="text-right text-sm font-bold">
-                  <p className="flex items-center justify-end gap-1">
-                    <Shield className="h-4 w-4 text-sky-500" /> {defence}%
-                  </p>
-                  <p className={cn(s.world.condition < 100 ? "text-amber-600" : "text-emerald-600")}>{s.world.condition}% condition</p>
-                </div>
-              </div>
-              <div className="mt-3">
-                <div className="mb-1 flex justify-between text-xs font-bold text-muted">
-                  <span>Building progress</span>
-                  <span>{house.nextName ? `${house.upgradesToNext} upgrades to ${house.nextName}` : "Maxed"}</span>
-                </div>
-                <ProgressBar value={house.pct} color="bg-emerald-500" />
-              </div>
-              <ButtonLink href="/world" variant="primary" className="mt-4 w-full" icon={<Hammer className="h-4 w-4" />}>
-                Build & upgrade
-              </ButtonLink>
-            </div>
-          </section>
+
         </div>
 
         <Panel>
@@ -283,7 +205,11 @@ export default function DashboardPage() {
               ? `▲ Promotion zone! Hold top ${tier.promote}.`
               : zone === "demotion"
                 ? "▼ Demotion zone. A couple of challenges will lift you out."
-                : `${fmt(standings[Math.max(0, tier.promote - 1)].points - me.points + 1)} pts to the promotion zone.`}
+                : tier.promote === 0
+                  ? me.rank <= 3
+                    ? `👑 Top of Diamond. Hold the top 3 for the weekly crown.`
+                    : `${fmt(standings[2].points - me.points + 1)} pts to a Diamond crown spot.`
+                  : `${fmt(standings[Math.max(0, tier.promote - 1)].points - me.points + 1)} pts to the promotion zone.`}
           </p>
           <ul className="mt-3 space-y-1.5">
             {standings
@@ -304,8 +230,10 @@ export default function DashboardPage() {
           <div className="absolute -bottom-6 -right-4 grid h-28 w-28 rotate-12 place-items-center rounded-[28px] bg-gradient-to-br from-violet-500 to-violet-700 text-white shadow-lift transition duration-500 group-hover:rotate-6">
             <Hammer className="h-12 w-12" />
           </div>
-          <p className="font-display text-xl font-bold text-ink">Build proof, unlock more</p>
-          <p className="mt-1 max-w-[220px] text-sm text-muted">Pass the Retail Analysis project to earn 60 gold and unlock the Workshop in your world.</p>
+          <p className="font-display text-xl font-bold text-ink">{projectDone ? "More projects are coming" : "Build proof, unlock more"}</p>
+          <p className="mt-1 max-w-[220px] text-sm text-muted">
+            {projectDone ? "Python, Excel and Strategy projects open next season. Get notified and keep your portfolio growing." : "Pass the Retail Analysis project to earn 60 gold and unlock a home Workspace."}
+          </p>
           <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-violet-600 px-4 py-2 text-sm font-semibold text-white">
             Open projects <ArrowRight className="h-4 w-4" />
           </span>

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Bell, Flame, LogOut, RotateCcw, Share2, UserRound } from "lucide-react";
+import { Bell, Flame, LogOut, RotateCcw, Share2, UserRound, Users } from "lucide-react";
 import { Logo, LogoMark } from "@/components/shared/Logo";
 import { Avatar } from "@/components/shared/Avatar";
 import { ResourceIcon } from "@/components/shared/ResourceIcon";
@@ -16,7 +16,7 @@ import { useHydrated } from "@/store/use-hydrated";
 import { useUi } from "@/store/ui-store";
 import { levelProgress } from "@/lib/progression";
 import { TIER_MAP } from "@/data/mock-leagues";
-import { cn, fmt, timeAgo } from "@/lib/utils";
+import { cn, fmt, recentWards, timeAgo } from "@/lib/utils";
 import { isActive, NAV, SECONDARY_NAV } from "./nav";
 
 function Splash() {
@@ -78,9 +78,9 @@ function Sidebar() {
             <Flame className="h-5 w-5 text-orange-400" />
             <p className="font-display text-lg font-semibold">{streak.current}-day streak</p>
           </div>
-          <div className="mt-2 flex gap-1" aria-label={`${wardDays.length} daily challenges this week`}>
+          <div className="mt-2 flex gap-1" aria-label={`${recentWards(wardDays).length} daily challenges in the last 7 days`}>
             {Array.from({ length: 7 }, (_, i) => (
-              <span key={i} className={cn("h-1.5 flex-1 rounded-full", i < wardDays.length ? "bg-orange-400" : "bg-white/15")} />
+              <span key={i} className={cn("h-1.5 flex-1 rounded-full", i < recentWards(wardDays).length ? "bg-orange-400" : "bg-white/15")} />
             ))}
           </div>
           <p className="mt-1.5 text-xs text-white/55">Daily goal: {profile.dailyMinutes} min</p>
@@ -192,6 +192,9 @@ function ProfileMenu() {
               <button className={item} onClick={() => { setOpen(false); router.push("/portfolio"); }}>
                 <Share2 className="h-4 w-4 text-muted" /> Shareable portfolio
               </button>
+              <button className={item} onClick={() => { setOpen(false); router.push("/demo"); }}>
+                <Users className="h-4 w-4 text-muted" /> Switch demo player
+              </button>
               <button className={item} onClick={() => { setOpen(false); setConfirm(true); }}>
                 <RotateCcw className="h-4 w-4 text-muted" /> Reset demo data
               </button>
@@ -209,7 +212,7 @@ function ProfileMenu() {
         )}
       </AnimatePresence>
       <Modal open={confirm} onClose={() => setConfirm(false)} title="Reset demo data?">
-        <p className="text-muted">This replaces everything in this browser with the original demo world (Alex, Gold league). Your current progress here will be lost.</p>
+        <p className="text-muted">This restores the current demo player to their starting state. Your progress in this browser will be lost.</p>
         <div className="mt-6 flex justify-end gap-2">
           <Button variant="secondary" onClick={() => setConfirm(false)}>
             Cancel

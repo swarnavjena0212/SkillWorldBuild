@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Castle, CheckCircle2, Flame, Shield, Swords, Trophy, UserRound } from "lucide-react";
+import { House, CheckCircle2, Flame, Shield, Swords, Trophy, UserRound } from "lucide-react";
 import { IsoWorld } from "@/components/world/IsoWorld";
 import { Avatar } from "@/components/shared/Avatar";
 import { ResourceIcon } from "@/components/shared/ResourceIcon";
@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import type { AvatarId } from "@/types/game";
 
 const TABS = [
-  { id: "world", label: "My World", icon: Castle, caption: "Every correct answer becomes wood, stone and gold for your house." },
+  { id: "world", label: "My World", icon: House, caption: "Every correct answer becomes wood, stone and gold for your house." },
   { id: "arena", label: "Practice Arena", icon: Swords, caption: "Real SQL problems with instant, check-by-check feedback." },
   { id: "leagues", label: "Weekly Leagues", icon: Trophy, caption: "Race 19 learners. Correct, harder answers climb fastest." },
   { id: "proof", label: "SkillProof", icon: UserRound, caption: "A portfolio of what you can actually do, ready to share." },
@@ -32,10 +32,10 @@ function Panel({ id }: { id: TabId }) {
   if (id === "world")
     return (
       <div className="relative h-full">
-        <IsoWorld buildings={{ foundation: 2, walls: 2, roof: 2, windows: 2, garden: 2, fence: 1, tower: 1, workshop: 1 }} view="hero" className="h-full" />
+        <IsoWorld buildings={{ foundation: 2, walls: 3, roof: 2, windows: 2, garden: 2, fence: 1, furniture: 2, workshop: 0 }} view="hero" className="h-full" />
         <div className="absolute left-4 top-4 rounded-2xl bg-night-900/85 p-3 text-white ring-1 ring-white/10 backdrop-blur">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-white/50">House Lv 4</p>
-          <p className="font-display text-lg font-semibold">Manor</p>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-white/50">House level 4</p>
+          <p className="font-display text-lg font-semibold">Two-Storey House</p>
           <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold">
             <Shield className="h-3.5 w-3.5 text-sky-300" /> Defence 82%
           </p>

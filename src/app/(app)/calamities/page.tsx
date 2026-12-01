@@ -20,7 +20,7 @@ import { WEEK_MS, weekBounds } from "@/lib/league";
 import { sqlModule } from "@/modules/skills/sql";
 import { REPAIR_XP } from "@/lib/rewards";
 import type { BuildingId, CalamityEvent, CalamityType } from "@/types/game";
-import { cn, dateKey, timeAgo, weekStart } from "@/lib/utils";
+import { cn, dateKey, last7Days, recentWards, timeAgo } from "@/lib/utils";
 
 function RecoveryModal({ event, onClose }: { event: CalamityEvent | null; onClose: () => void }) {
   const repair = useGameStore((s) => s.repairEvent);
@@ -102,9 +102,9 @@ function RecoveryModal({ event, onClose }: { event: CalamityEvent | null; onClos
 const COUNTER_INFO: { id: BuildingId; against: CalamityType[] }[] = [
   { id: "foundation", against: ["earthquake"] },
   { id: "walls", against: ["earthquake", "blizzard"] },
-  { id: "roof", against: ["storm", "blizzard"] },
+  { id: "roof", against: ["storm", "blizzard", "meteor"] },
   { id: "fence", against: ["storm", "meteor"] },
-  { id: "tower", against: ["meteor"] },
+  { id: "furniture", against: [] },
   { id: "windows", against: ["storm"] },
 ];
 
@@ -122,8 +122,8 @@ export default function CalamitiesPage() {
   const meta = CALAMITIES[type];
   const open = s.world.events.filter((e) => !e.repaired);
 
-  const week: string[] = [];
-  for (let i = 0; i < 7; i++) week.push(dateKey(new Date(weekStart(new Date(now)).getTime() + i * 86_400_000)));
+  const week = last7Days(now);
+  const wards = recentWards(s.wardDays, now);
 
   function simulate() {
     document.getElementById("event-scene")?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -162,15 +162,15 @@ export default function CalamitiesPage() {
           </div>
         </Panel>
         <Panel>
-          <p className="text-xs font-bold uppercase tracking-wider text-muted">Protective wards this week</p>
-          <p className="mt-1 font-display text-3xl font-bold">{s.wardDays.length} / 7</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-muted">Protective wards (last 7 days)</p>
+          <p className="mt-1 font-display text-3xl font-bold">{wards.length} / 7</p>
           <div className="mt-2 flex gap-1.5">
-            {week.map((d, i) => {
-              const done = s.wardDays.includes(d);
+            {week.map((d) => {
+              const done = wards.includes(d);
               const future = d > dateKey(new Date(now));
               return (
                 <span key={d} className={cn("grid h-8 flex-1 place-items-center rounded-lg text-[11px] font-bold", done ? "bg-sky-500 text-white" : future ? "bg-surface text-muted/60" : "bg-rose-50 text-rose-400")} title={done ? "Daily challenge done" : future ? "Upcoming" : "Missed. Less protection"}>
-                  {"MTWTFSS"[i]}
+                  {new Date(`${d}T12:00:00`).toLocaleDateString("en-US", { weekday: "narrow" })}
                 </span>
               );
             })}

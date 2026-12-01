@@ -4,28 +4,34 @@ import { motion } from "framer-motion";
 import type { ReactNode } from "react";
 import type { BuildingId, BuildingLevels, CalamityType } from "@/types/game";
 import { cn } from "@/lib/utils";
-import { Box, Flat, P, Rock, Tree } from "./iso";
+import { Flat, P, Rock, Tree } from "./iso";
 import { HouseModel } from "./HouseModel";
 import { Weather } from "./Weather";
 
 const L = (f: number, w: number, r: number, win: number, g: number, fe: number, t: number, ws: number): BuildingLevels => ({
-  foundation: f, walls: w, roof: r, windows: win, garden: g, fence: fe, tower: t, workshop: ws,
+  foundation: f, walls: w, roof: r, windows: win, garden: g, fence: fe, furniture: t, workshop: ws,
 });
 
 /** Fictional neighbours. They give the village life, but players never interact destructively. */
 export const NEIGHBOURS = [
-  { id: "nw", name: "Riya's Keep", ox: 0.3, oy: 0.3, levels: L(3, 3, 3, 2, 3, 2, 3, 2) },
-  { id: "n", name: "Kwame's Cottage", ox: 5.6, oy: 0.3, levels: L(1, 1, 1, 1, 1, 0, 0, 0) },
-  { id: "ne", name: "Hana's Manor", ox: 11.9, oy: 0.3, levels: L(2, 2, 2, 2, 2, 1, 1, 1) },
-  { id: "w", name: "Mateo's House", ox: 0.3, oy: 5.6, levels: L(2, 2, 2, 1, 1, 1, 0, 0) },
+  { id: "nw", name: "Riya's Family Home", ox: 0.3, oy: 0.3, levels: L(3, 3, 3, 2, 3, 2, 3, 2) },
+  { id: "n", name: "Kwame's Hut", ox: 5.6, oy: 0.3, levels: L(1, 1, 1, 1, 1, 0, 1, 0) },
+  { id: "ne", name: "Hana's House", ox: 11.9, oy: 0.3, levels: L(2, 3, 2, 2, 2, 1, 2, 0) },
+  { id: "w", name: "Mateo's House", ox: 0.3, oy: 5.6, levels: L(2, 2, 2, 1, 1, 1, 1, 0) },
   { id: "sw", name: "Zara's Camp", ox: 0.3, oy: 11.9, levels: L(0, 0, 0, 0, 1, 0, 0, 0) },
-  { id: "se", name: "Lucas' Workshop", ox: 11.9, oy: 11.9, levels: L(1, 2, 2, 1, 0, 1, 0, 1) },
+  { id: "se", name: "Lucas' Brick House", ox: 11.9, oy: 11.9, levels: L(1, 2, 2, 1, 0, 1, 1, 1) },
 ];
 
 const PLAYER = { ox: 5.6, oy: 5.6 };
+
+/** Trees around the village edge so the wider view reads as countryside. */
+const OUTER_TREES: [number, number, number, "round" | "pine"][] = [
+  [-1.2, 3, 0.9, "pine"], [-1.5, 8, 0.8, "round"], [-1, 14, 0.9, "pine"], [3, -1.3, 0.85, "round"], [9, -1.4, 0.9, "pine"], [15, -1.2, 0.8, "round"],
+  [18.3, 2, 0.9, "pine"], [18.5, 9, 0.8, "round"], [18.2, 15, 0.9, "pine"], [4, 18.4, 0.8, "round"], [12, 18.3, 0.85, "pine"],
+];
 const SIZE = 17;
 
-export type WorldView = "full" | "compact" | "hero";
+export type WorldView = "full" | "compact" | "hero" | "focus";
 
 interface Props {
   buildings: BuildingLevels;
@@ -42,6 +48,7 @@ interface Props {
 
 function viewBox(view: WorldView, zoom: number) {
   if (view === "compact") return "-250 96 500 280";
+  if (view === "focus") return "-215 70 430 290";
   const baseW = 1140;
   const baseH = 760;
   const z = view === "hero" ? 1.05 : zoom;
@@ -92,18 +99,18 @@ export function IsoWorld({ buildings, condition = 100, view = "full", zoom = 1, 
   const [px, py] = P(PLAYER.ox + 2.6, PLAYER.oy + 2.3, 3.1);
 
   return (
-    <div className={cn("relative isolate overflow-hidden", weather?.type === "earthquake" && !weather.ambient && "animate-shake", className)}>
-      {/* sky */}
-      <div className="absolute inset-0 -z-10 bg-gradient-to-b from-[#bfe3ff] via-[#dff0ff] to-[#eef6ff]" />
-      <div className="absolute left-[8%] top-[10%] -z-10 h-10 w-36 rounded-full bg-white/80 blur-[2px] animate-float-slow" />
-      <div className="absolute right-[12%] top-[6%] -z-10 h-8 w-28 rounded-full bg-white/70 blur-[2px] animate-float" />
-      <div className="absolute right-[30%] top-[22%] -z-10 h-6 w-20 rounded-full bg-white/60 blur-[2px] animate-float-slow" />
+    <div className={cn(className?.includes("absolute") ? "" : "relative", "isolate overflow-hidden", weather?.type === "earthquake" && !weather.ambient && "animate-shake", className)}>
+      {/* open countryside: the ground runs past every edge, so the village never floats */}
+      <div className="absolute inset-0 -z-10 bg-[#79c784]" />
 
-      <svg viewBox={viewBox(view, zoom)} preserveAspectRatio={view === "compact" ? "xMidYMid slice" : "xMidYMid meet"} className="h-full w-full transition-[viewBox] duration-500" role="img" aria-label="Isometric village with your house">
-        {/* island */}
-        <Box x={0} y={0} z={-0.75} w={SIZE} d={SIZE} h={0.75} color="#a8713f" right="#86552d" top="#7fd08a" />
-        <Box x={0.6} y={0.6} z={-1.25} w={SIZE - 1.2} d={SIZE - 1.2} h={0.5} color="#7c5232" right="#5e3d24" top="#7c5232" />
+      <svg viewBox={viewBox(view, zoom)} preserveAspectRatio={view === "compact" || view === "focus" ? "xMidYMid slice" : "xMidYMid meet"} className="h-full w-full transition-[viewBox] duration-500" role="img" aria-label="Isometric village with your house">
+        {/* ground */}
+        <Flat x={-24} y={-24} w={SIZE + 48} d={SIZE + 48} fill="#79c784" />
+        <Flat x={-0.4} y={-0.4} w={SIZE + 0.8} d={SIZE + 0.8} fill="#7fd08a" />
         {tiles}
+        {OUTER_TREES.map(([x, y, s, k]) => (
+          <Tree key={`o-${x}-${y}`} x={x} y={y} s={s} kind={k} />
+        ))}
 
         {/* roads */}
         <Flat x={0} y={10.85} w={SIZE} d={0.75} fill="#ead7a8" />
@@ -116,7 +123,7 @@ export function IsoWorld({ buildings, condition = 100, view = "full", zoom = 1, 
           className={onSelect ? "iso-part cursor-pointer" : undefined}
           data-selected={selected === "expansion"}
           role={onSelect ? "button" : undefined}
-          aria-label={onSelect ? "Locked expansion zone" : undefined}
+          aria-label={onSelect ? "Empty plot, locked" : undefined}
         >
           <Flat x={12.2} y={5.9} w={4.4} d={4.4} fill="#ffffff" opacity={0.18} dashed="#ffffff" />
           <Rock x={13.4} y={7.0} s={0.9} />
@@ -154,9 +161,9 @@ export function IsoWorld({ buildings, condition = 100, view = "full", zoom = 1, 
         {showLabels &&
           (() => {
             const [ex, ey] = P(14.4, 8.1, 0.6);
-            return <Label x={ex} y={ey} text="🔒 Expansion zone" />;
+            return <Label x={ex} y={ey} text="🔒 Empty plot" />;
           })()}
-        {view !== "compact" && (
+        {view !== "compact" && view !== "focus" && (
           <motion.g animate={{ y: [0, -6, 0] }} transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }} pointerEvents="none">
             <Label x={px} y={py - 4} text="Your home" tone="gold" />
             <path d={`M${px - 6},${py + 6} L${px},${py + 14} L${px + 6},${py + 6}z`} fill="#fcc93f" />

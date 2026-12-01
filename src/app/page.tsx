@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpenCheck, Castle, Check, CheckCircle2, Hammer, ShieldCheck, Swords, Trophy, X, Zap } from "lucide-react";
+import { ArrowRight, BookOpenCheck, Check, House, CheckCircle2, Hammer, ShieldCheck, Swords, Trophy, X, Zap } from "lucide-react";
 import { ButtonLink } from "@/components/shared/Button";
 import { Logo } from "@/components/shared/Logo";
 import { ResourceIcon } from "@/components/shared/ResourceIcon";
@@ -13,19 +13,20 @@ import { LEAGUE_TIERS } from "@/data/mock-leagues";
 import { SKILL_CATALOG, SKILL_CATEGORIES } from "@/modules/skills/catalog";
 import type { BuildingLevels } from "@/types/game";
 
-const HERO_WORLD: BuildingLevels = { foundation: 2, walls: 2, roof: 2, windows: 2, garden: 2, fence: 1, tower: 1, workshop: 1 };
+const HERO_WORLD: BuildingLevels = { foundation: 2, walls: 3, roof: 2, windows: 2, garden: 2, fence: 1, furniture: 2, workshop: 0 };
 
 const STAGES: { name: string; caption: string; levels: BuildingLevels }[] = [
-  { name: "Basic Shelter", caption: "Day 1", levels: { foundation: 0, walls: 0, roof: 0, windows: 0, garden: 1, fence: 0, tower: 0, workshop: 0 } },
-  { name: "Cottage", caption: "First week", levels: { foundation: 1, walls: 1, roof: 1, windows: 0, garden: 1, fence: 1, tower: 0, workshop: 0 } },
-  { name: "Proper House", caption: "First month", levels: { foundation: 2, walls: 2, roof: 2, windows: 1, garden: 2, fence: 1, tower: 1, workshop: 0 } },
-  { name: "Kingdom Keep", caption: "Mastery", levels: { foundation: 3, walls: 3, roof: 3, windows: 2, garden: 3, fence: 2, tower: 3, workshop: 2 } },
+  { name: "Basic Shelter", caption: "Level 1 · Day 1", levels: { foundation: 0, walls: 0, roof: 0, windows: 0, garden: 0, fence: 0, furniture: 0, workshop: 0 } },
+  { name: "Wooden Hut", caption: "Level 2 · First week", levels: { foundation: 1, walls: 1, roof: 1, windows: 0, garden: 0, fence: 1, furniture: 1, workshop: 0 } },
+  { name: "Brick House", caption: "Level 3 · First month", levels: { foundation: 2, walls: 2, roof: 2, windows: 1, garden: 1, fence: 1, furniture: 1, workshop: 0 } },
+  { name: "Two-Storey House", caption: "Level 4 · Steady learner", levels: { foundation: 2, walls: 3, roof: 2, windows: 2, garden: 2, fence: 1, furniture: 2, workshop: 0 } },
+  { name: "Family Home", caption: "Level 5 · Mastery", levels: { foundation: 3, walls: 3, roof: 3, windows: 2, garden: 3, fence: 2, furniture: 3, workshop: 1 } },
 ];
 
 const STEPS = [
   { icon: BookOpenCheck, title: "Solve a daily challenge", body: "Short, real-world problems matched to your level. Five minutes a day.", color: "from-violet-500 to-violet-700" },
   { icon: Zap, title: "Earn XP and resources", body: "Harder, correct answers pay more. Spamming submissions pays nothing.", color: "from-gold-400 to-gold-600" },
-  { icon: Hammer, title: "Build your world", body: "Spend wood, stone and gold on walls, roofs, towers and gardens.", color: "from-emerald-400 to-emerald-600" },
+  { icon: Hammer, title: "Build your world", body: "Spend wood, stone and gold on walls, roofs, windows and gardens.", color: "from-emerald-400 to-emerald-600" },
   { icon: Swords, title: "Climb the weekly league", body: "Race 20 learners. Top finishers move up a tier every Monday.", color: "from-rose-400 to-rose-600" },
 ];
 
@@ -62,11 +63,11 @@ export default function LandingPage() {
             </Reveal>
             <Reveal delay={0.16}>
               <p className="mt-6 max-w-lg text-lg text-white/65">
-                Learn real-world skills, compete with others and build your own virtual kingdom. Every <b className="text-white">correct answer</b> becomes something you can see.
+                Learn real-world skills, compete with others and build a home that grows with you. Every <b className="text-white">correct answer</b> becomes something you can see.
               </p>
             </Reveal>
             <Reveal delay={0.24} className="mt-9 flex flex-wrap gap-3">
-              <ButtonLink href="/signup" variant="gold" size="lg" className="rounded-full" icon={<Castle className="h-5 w-5" />}>
+              <ButtonLink href="/signup" variant="gold" size="lg" className="rounded-full" icon={<House className="h-5 w-5" />}>
                 Start Your Journey
               </ButtonLink>
               <ButtonLink href="#showcase" variant="dark" size="lg" className="rounded-full">
@@ -243,12 +244,12 @@ export default function LandingPage() {
 
       {/* ---------- WORLD ---------- */}
       <section id="world" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-24 sm:px-6">
-        <SectionHeader dark eyebrow="Your world" title="From a tent to a kingdom." sub="Every upgrade is visible to your whole village. Your progress has a place to live." />
-        <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <SectionHeader dark eyebrow="Your world" title="From a tent to a family home." sub="Every upgrade is visible to your whole village. Your progress has a place to live." />
+        <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {STAGES.map((s, i) => (
             <Reveal key={s.name} delay={i * 0.08}>
               <div className="group overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] transition duration-300 hover:-translate-y-1 hover:border-violet-400/40">
-                <IsoWorld buildings={s.levels} view="compact" className="aspect-[5/4] transition duration-500 group-hover:scale-[1.03]" />
+                <IsoWorld buildings={s.levels} view="focus" className="aspect-[5/4] transition duration-500 group-hover:scale-[1.03]" />
                 <div className="flex items-center justify-between p-4">
                   <div>
                     <p className="font-mono text-[11px] uppercase tracking-wider text-white/45">{s.caption}</p>
@@ -367,8 +368,8 @@ export default function LandingPage() {
               <ButtonLink href="/signup" variant="gold" size="lg" className="rounded-full">
                 Start Your Journey
               </ButtonLink>
-              <ButtonLink href="/login" variant="dark" size="lg" className="rounded-full">
-                Try the demo
+              <ButtonLink href="/demo" variant="dark" size="lg" className="rounded-full">
+                Compare demo players
               </ButtonLink>
             </div>
           </div>

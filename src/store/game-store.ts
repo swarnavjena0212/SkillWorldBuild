@@ -2,10 +2,10 @@
 
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import type { GameData } from "@/types/state";
+import type { GameData, PersonaId } from "@/types/state";
 import { STATE_VERSION } from "@/types/state";
 import type { ActivityItem, AvatarId, BuildingId, CalamityEvent, CalamityType, ExperienceLevel, NotificationItem } from "@/types/game";
-import { createDemoState, createGuestState, createNewPlayer } from "@/data/mock-user";
+import { createDemoState, createGuestState, createNewPlayer, createPersonaState } from "@/data/mock-user";
 import { BADGES, type BadgeDef } from "@/data/badges";
 import { BUILDING_MAP } from "@/data/buildings";
 import { getProject } from "@/data/mock-projects";
@@ -17,7 +17,7 @@ import { defenceStrength, levelFromXp, unlockedPathIds } from "@/lib/progression
 import { CALAMITIES, CONDITION_FLOOR, computeForecast, type Forecast } from "@/lib/calamity";
 import { getStandings } from "@/lib/league";
 import { evaluateProject, type ProjectEvaluation } from "@/lib/mock-evaluation";
-import { dateKey, daysBetween, uid, weekStart } from "@/lib/utils";
+import { dateKey, daysBetween, recentWards, uid, weekStart } from "@/lib/utils";
 
 export interface ChallengeOutcome {
   reward: ChallengeReward;
@@ -30,6 +30,7 @@ interface Actions {
   signup: (name: string, email: string) => void;
   login: (email: string) => void;
   demoLogin: () => void;
+  loadPersona: (id: PersonaId) => void;
   logout: () => void;
   completeOnboarding: (p: { interests: string[]; skills: string[]; experience: ExperienceLevel; dailyMinutes: number; avatar: AvatarId }) => void;
   ensureDaily: () => void;
@@ -99,6 +100,8 @@ export const useGameStore = create<GameStore>()(
 
       demoLogin: () => set(withSilentBadges(createDemoState())),
 
+      loadPersona: (id) => set(withSilentBadges(createPersonaState(id))),
+
       logout: () => set((s) => ({ auth: { ...s.auth, status: "guest" } })),
 
       completeOnboarding: (p) =>
@@ -123,7 +126,6 @@ export const useGameStore = create<GameStore>()(
             weekKey: wk,
             history: [{ week: "Last week", tier: s.league.tier, rank: me.rank, points: s.league.points, outcome: "stayed" as const }, ...s.league.history].slice(0, 10),
           };
-          patch.wardDays = [];
         }
         if (!s.learning.daily || s.learning.daily.date !== today) {
           const unlocked = unlockedPathIds(sqlModule.paths, s.learning.completed, s.profile.experience);
@@ -131,6 +133,8 @@ export const useGameStore = create<GameStore>()(
           const ch = sqlModule.pickDailyChallenge(s.learning.completed, unlocked, seed);
           patch.learning = { ...s.learning, daily: { date: today, challengeId: ch.id } };
         }
+        const kept = recentWards(s.wardDays);
+        if (kept.length !== s.wardDays.length) patch.wardDays = kept;
         if (Object.keys(patch).length) set(patch);
       },
 
@@ -220,7 +224,7 @@ export const useGameStore = create<GameStore>()(
           type,
           rank: me.rank,
           cohortSize: standings.length,
-          wards: s.wardDays.length,
+          wards: recentWards(s.wardDays).length,
           defence: defenceStrength(s.buildings),
           counterLevels,
         });
@@ -301,7 +305,7 @@ export const useGameStore = create<GameStore>()(
             resources: applyCost(s.resources, project.rewards, 1),
             league: { ...s.league, points: s.league.points + 80 },
             activity: [activity({ kind: "project", title: `Completed project: ${project.title}`, detail: `Score ${result.score}/100`, reward: project.rewards }), ...s.activity].slice(0, MAX_LOG),
-            notifications: [notification({ title: "Workshop unlocked!", body: "Your project work unlocked the Workshop in your world.", href: "/world" }), ...s.notifications],
+            notifications: [notification({ title: "Workspace unlocked!", body: "Your project work unlocked a home Workspace in your world.", href: "/world" }), ...s.notifications],
           };
         }
         const { state, newBadges } = withBadges(next);
@@ -317,7 +321,7 @@ export const useGameStore = create<GameStore>()(
 
       updateProfile: (p) => set((s) => ({ profile: { ...s.profile, ...p } })),
 
-      resetDemo: () => set(withSilentBadges(createDemoState())),
+      resetDemo: () => set((s) => withSilentBadges(createPersonaState(s.auth.persona ?? "moderate"))),
     }),
     {
       name: "skillsprint-state",

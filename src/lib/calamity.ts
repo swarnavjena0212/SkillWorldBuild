@@ -33,7 +33,7 @@ export const CALAMITIES: Record<CalamityType, CalamityMeta> = {
   meteor: {
     id: "meteor", name: "Meteor Shower", verb: "Meteors streaked across the sky",
     description: "Falling debris scorches gardens and fences.",
-    baseDamage: 18, counteredBy: ["tower", "fence"],
+    baseDamage: 18, counteredBy: ["roof", "fence"],
     theme: { sky: "#2a1745", ground: "#120a24", accent: "#fb923c", text: "#fde4cf" },
   },
 };

@@ -130,6 +130,12 @@ export function AuthForm({ mode }: { mode: Mode }) {
               {mode === "signup" ? "Log in" : "Create an account"}
             </Link>
           </p>
+          <p className="mt-4 text-center text-sm text-muted">
+            Want to compare players?{" "}
+            <Link href="/demo" className="font-bold text-violet-600 hover:underline">
+              See 3 demo players
+            </Link>
+          </p>
           <p className="mt-3 text-center text-xs text-muted/80">Prototype: accounts are stored only in this browser.</p>
         </div>
       </div>
@@ -137,10 +143,10 @@ export function AuthForm({ mode }: { mode: Mode }) {
       <div className="relative hidden overflow-hidden bg-night-900 lg:block">
         <div className="bg-grid absolute inset-0 opacity-60" />
         <div className="absolute inset-x-10 top-16 bottom-40 overflow-hidden rounded-[32px] ring-1 ring-white/10">
-          <IsoWorld buildings={{ foundation: 1, walls: 1, roof: 1, windows: 1, garden: 2, fence: 1, tower: 0, workshop: 0 }} view="hero" className="h-full" />
+          <IsoWorld buildings={{ foundation: 1, walls: 1, roof: 1, windows: 1, garden: 2, fence: 1, furniture: 1, workshop: 0 }} view="hero" className="h-full" />
         </div>
         <div className="absolute inset-x-10 bottom-12 text-white">
-          <p className="font-display text-2xl font-semibold leading-snug">&ldquo;I learned joins to finish my watchtower. Then I used them at work the next day.&rdquo;</p>
+          <p className="font-display text-2xl font-semibold leading-snug">&ldquo;I learned joins to finish my front porch. Then I used them at work the next day.&rdquo;</p>
           <p className="mt-2 text-sm text-white/60">Hana S. · Gold league, SQL Intermediate</p>
         </div>
       </div>

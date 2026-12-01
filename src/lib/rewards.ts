@@ -39,7 +39,7 @@ export function computeChallengeReward(i: ChallengeRewardInput): ChallengeReward
   const dailyFactor = i.isDaily ? 1.25 : 1;
   if (i.isDaily) notes.push("Daily challenge bonus: +25% XP and a protective ward");
   const woodFactor = 1 + 0.1 * i.workshopLevel;
-  if (i.workshopLevel) notes.push(`Workshop bonus: +${i.workshopLevel * 10}% wood`);
+  if (i.workshopLevel) notes.push(`Workspace bonus: +${i.workshopLevel * 10}% wood`);
   const streakBonus = Math.min(i.streak, 10);
   if (streakBonus) notes.push(`Streak bonus: +${streakBonus} league points`);
 

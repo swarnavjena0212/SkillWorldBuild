@@ -146,11 +146,11 @@ export default function WorldPage() {
                   <Lock className="h-5 w-5 text-muted" />
                 </span>
                 <div>
-                  <h3 className="text-xl font-semibold">Expansion zone</h3>
-                  <p className="text-sm text-muted">A second plot for skill districts</p>
+                  <h3 className="text-xl font-semibold">Empty plot</h3>
+                  <p className="text-sm text-muted">A second plot for later</p>
                 </div>
               </div>
-              <p className="mt-3 text-sm text-muted">Reach the <b className="text-ink">Mansion</b> tier to claim this land. Future seasons turn it into a Technology, Business or Analytics district unlocked by progress in those skills.</p>
+              <p className="mt-3 text-sm text-muted">Reach the <b className="text-ink">Family Home</b> level to claim this plot. Future seasons let you build here, for example a second workspace or a shared community garden with your neighbours.</p>
               <Chip className="mt-3">Coming in Season 2</Chip>
             </motion.div>
           ) : sel ? (

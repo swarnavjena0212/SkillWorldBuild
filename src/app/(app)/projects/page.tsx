@@ -25,7 +25,7 @@ export default function ProjectsPage() {
         </span>
         <div className="flex-1">
           <h2 className="text-3xl font-bold">Project Arena</h2>
-          <p className="text-white/70">Real briefs, real data, scored on a clear rubric. Projects are the backbone of your SkillProof portfolio, and they unlock the Workshop in your world.</p>
+          <p className="text-white/70">Real briefs, real data, scored on a clear rubric. Projects are the backbone of your SkillProof portfolio, and they unlock a home Workspace in your world.</p>
         </div>
         <div className="flex gap-2">
           <div className="rounded-2xl bg-white/8 px-4 py-2 text-center ring-1 ring-white/10">
@@ -36,7 +36,7 @@ export default function ProjectsPage() {
             <p className="flex items-center justify-center gap-1 font-display text-2xl font-bold">
               {s.buildings.workshop > 0 ? <CheckCircle2 className="h-5 w-5 text-emerald-400" /> : <Lock className="h-5 w-5 text-white/50" />}
             </p>
-            <p className="text-xs font-bold text-white/50">Workshop</p>
+            <p className="text-xs font-bold text-white/50">Workspace</p>
           </div>
         </div>
       </section>
@@ -106,7 +106,7 @@ export default function ProjectsPage() {
                     <ResourceIcon kind="stone" size={15} /> {featured.rewards.stone}
                   </span>
                   <span className="flex items-center gap-1 text-violet-600">
-                    <Hammer className="h-4 w-4" /> Workshop
+                    <Hammer className="h-4 w-4" /> Workspace
                   </span>
                 </p>
               </div>

@@ -1,4 +1,4 @@
-import { AppWindow, BrickWall, Fence, Flower2, Hammer, House, Layers, TowerControl } from "lucide-react";
+import { AppWindow, Armchair, BrickWall, Fence, Flower2, House, Laptop, Layers } from "lucide-react";
 import type { BuildingId } from "@/types/game";
 
 const ICONS: Record<BuildingId, typeof House> = {
@@ -8,8 +8,8 @@ const ICONS: Record<BuildingId, typeof House> = {
   windows: AppWindow,
   garden: Flower2,
   fence: Fence,
-  tower: TowerControl,
-  workshop: Hammer,
+  furniture: Armchair,
+  workshop: Laptop,
 };
 
 const COLORS: Record<BuildingId, string> = {
@@ -19,7 +19,7 @@ const COLORS: Record<BuildingId, string> = {
   windows: "bg-sky-100 text-sky-600",
   garden: "bg-emerald-100 text-emerald-600",
   fence: "bg-orange-100 text-orange-700",
-  tower: "bg-indigo-100 text-indigo-600",
+  furniture: "bg-teal-100 text-teal-700",
   workshop: "bg-violet-100 text-violet-600",
 };
 

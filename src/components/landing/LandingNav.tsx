@@ -16,6 +16,7 @@ const LINKS = [
   ["Skills", "#skills"],
   ["Leagues", "#leagues"],
   ["FAQ", "#faq"],
+  ["Demo players", "/demo"],
 ] as const;
 
 /** Floating glass pill nav that tightens once the page scrolls. */

@@ -71,7 +71,11 @@ export default function LeaguesPage() {
             ? `You're on track for ${LEAGUE_TIERS[tier.index + 1]?.name ?? "the crown"}. Keep solving to hold your spot.`
             : zone === "demotion"
               ? "You're in the demotion zone. Two Medium challenges should lift you clear. Leagues never touch your house or XP."
-              : `You need ${fmt(standings[Math.max(0, tier.promote - 1)].points - me.points + 1)} more points for the promotion zone. A Hard challenge is worth 35+.`}
+              : tier.promote === 0
+                ? me.rank <= 3
+                  ? "You're in the top 3 of Diamond, on course for this week's crown."
+                  : `You need ${fmt(standings[2].points - me.points + 1)} more points for a top-3 crown spot.`
+                : `You need ${fmt(standings[Math.max(0, tier.promote - 1)].points - me.points + 1)} more points for the promotion zone. A Hard challenge is worth 35+.`}
         </p>
       </section>
 
