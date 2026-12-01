@@ -197,25 +197,38 @@ def build_mentor_graph(db: Session, user: User, llm: MentorLLM | None, retriever
 
 def _compose_offline(state: MentorState, ctx: LearnerContext, hits: list[Hit], obs: list[str]) -> str:
     """Transparent, non-AI answer: retrieved knowledge plus the learner's own data, clearly sourced."""
+    # Kept short and scannable: a few headed sections, one idea per bullet, two sentences at most.
+    # Guide titles aren't repeated inline; they're listed in the Sources panel under the answer.
     parts: list[str] = []
-    if state["question_type"] == "performance":
-        parts.append("**What your learning data shows:**")
-        parts += [f"- {o}" for o in (obs or observations(ctx))]
+    perf = state["question_type"] == "performance"
+    if perf:
+        parts += ["**What your learning data shows**", *[f"- {o}" for o in (obs or observations(ctx))[:4]], ""]
     if hits:
-        parts.append("**From the SkillSprint knowledge base:**")
-        for i, h in enumerate(hits[:3], 1):
-            heading = f" ({h.meta.get('heading')})" if h.meta.get("heading") else ""
-            parts.append(f"- **{h.title}**{heading} [S{i}]: {_first_sentences(h.text, 3)}")
+        # When the question names a topic ("left join"), only show guides on that topic if there are any.
+        asked = set(state.get("topics") or [])
+        numbered = list(enumerate(hits, 1))  # keep [S#] numbers aligned with the Sources panel
+        on_topic = [(i, h) for i, h in numbered if h.meta.get("topic") in asked]
+        chosen = (on_topic or numbered)[: 2 if perf else 3]
+        parts.append("**Key ideas to review**" if perf else "**What you should know**")
+        for i, h in chosen:
+            lead = (h.meta.get("heading") or h.title).split(" > ")[-1]
+            parts.append(f"- **{lead}:** {_first_sentences(h.text, 2)} [S{i}]")
+        parts.append("")
     done = [p["title"] for p in ctx.paths if p["pct"] >= 0.6]
-    if state["question_type"] != "performance" and (done or ctx.struggles):
-        parts.append("**How this connects to your progress:**")
-        if done:
-            parts.append(f"- You've worked through {', '.join(done)}, so the examples above use skills you already practise.")
-        if ctx.struggles:
-            parts.append(f"- {ctx.struggles[0]['concept']} is still tripping you up, so revisit it before harder material.")
-    if not parts:
+    nxt: list[str] = []
+    if ctx.struggles:
+        s = ctx.struggles[0]
+        mistake = f" Watch for this: {s['common_mistakes'][0].lower()}." if s["common_mistakes"] else ""
+        nxt.append(f"- Retry one {s['concept']} challenge in {s['path_title']} before moving on.{mistake}")
+    elif perf:
+        nxt.append("- You're not repeating any mistakes right now. Try the next path, or a project to apply what you know.")
+    if not perf and done:
+        nxt.append(f"- You've already practised {', '.join(done[:3])}, so you can use these ideas straight away.")
+    if nxt:
+        parts += ["**What to do next**", *nxt]
+    if not any(p for p in parts):
         parts.append("I couldn't find anything in the knowledge base for that question yet. Try asking how SQL is used in industry, what to learn next, or which project to build.")
-    return "\n".join(parts)
+    return "\n".join(parts).strip()
 
 
 def run_mentor(

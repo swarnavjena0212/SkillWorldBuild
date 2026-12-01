@@ -24,6 +24,7 @@ import {
   Trash2,
   TrendingDown,
   TrendingUp,
+  VolumeX,
   XCircle,
 } from "lucide-react";
 import { Button, ButtonLink } from "@/components/shared/Button";
@@ -122,27 +123,52 @@ function RichText({ text, onCite }: { text: string; onCite?: (ref: string) => vo
       if (/^`.+`$/.test(part)) return <code key={`${key}-${i}`} className="rounded bg-surface-2 px-1 py-0.5 font-mono text-[0.85em]">{part.slice(1, -1)}</code>;
       if (/^\[S\d+\]$/.test(part))
         return (
-          <button key={`${key}-${i}`} onClick={() => onCite?.(part.slice(1, -1))} className="mx-0.5 rounded-md bg-violet-100 px-1.5 text-xs font-bold text-violet-700 hover:bg-violet-200" aria-label={`Source ${part.slice(1, -1)}`}>
+          <button key={`${key}-${i}`} onClick={() => onCite?.(part.slice(1, -1))} className="ml-1 inline-flex -translate-y-px items-center rounded-md bg-violet-100 px-1.5 py-px align-middle text-[11px] font-bold leading-4 text-violet-700 hover:bg-violet-200" aria-label={`Source ${part.slice(1, -1)}`}>
             {part.slice(1, -1)}
           </button>
         );
       return part;
     });
-  const blocks = text.split(/\n{2,}|\n(?=- )/);
+  // Group line by line: consecutive "- " lines form one list; any other line starts a new paragraph,
+  // so a heading right after a list ("**From the knowledge base:**") never merges into the last bullet.
+  const blocks: { list: boolean; lines: string[] }[] = [];
+  for (const raw of text.split("\n")) {
+    const line = raw.trim();
+    if (!line) {
+      blocks.push({ list: false, lines: [] });
+      continue;
+    }
+    const isItem = /^[-•]\s+/.test(line);
+    const last = blocks[blocks.length - 1];
+    if (isItem && last?.list) last.lines.push(line.replace(/^[-•]\s+/, ""));
+    else if (isItem) blocks.push({ list: true, lines: [line.replace(/^[-•]\s+/, "")] });
+    else if (last && !last.list && last.lines.length && !/^\*\*.+\*\*:?$/.test(line) && !/^\*\*.+\*\*:?$/.test(last.lines[last.lines.length - 1])) last.lines.push(line);
+    else blocks.push({ list: false, lines: [line] });
+  }
   return (
-    <div className="space-y-2 leading-relaxed">
-      {blocks.map((b, i) => {
-        const lines = b.split("\n").filter(Boolean);
-        if (lines.every((l) => l.trim().startsWith("- ")))
-          return (
-            <ul key={i} className="list-disc space-y-1 pl-5">
-              {lines.map((l, j) => (
-                <li key={j}>{inline(l.trim().slice(2), `${i}-${j}`)}</li>
+    <div className="max-w-[68ch] space-y-3 text-[15px] leading-7 text-ink/90">
+      {blocks
+        .filter((b) => b.lines.length)
+        .map((b, i) => {
+          const heading = !b.list && b.lines.length === 1 ? b.lines[0].match(/^\*\*(.+?):?\*\*:?$/) : null;
+          if (heading)
+            return (
+              <h4 key={i} className="pt-1 font-display text-base font-semibold text-ink first:pt-0">
+                {heading[1]}
+              </h4>
+            );
+          return b.list ? (
+            <ul key={i} className="space-y-2.5">
+              {b.lines.map((l, j) => (
+                <li key={j} className="relative pl-5 before:absolute before:left-1 before:top-[0.7em] before:h-1.5 before:w-1.5 before:rounded-full before:bg-violet-400">
+                  {inline(l, `${i}-${j}`)}
+                </li>
               ))}
             </ul>
+          ) : (
+            <p key={i}>{inline(b.lines.join(" "), String(i))}</p>
           );
-        return <p key={i}>{inline(lines.join(" "), String(i))}</p>;
-      })}
+        })}
     </div>
   );
 }
@@ -277,7 +303,7 @@ function AskTab({ health }: { health: Health }) {
           {voiceCfg && prefs && (
             <button onClick={() => setSettingsOpen(true)} className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-muted hover:bg-surface hover:text-ink" aria-label="Voice settings">
               <Settings2 className="h-4 w-4" />
-              <span className="hidden sm:inline">{voiceCfg.languages.find((l) => l.id === prefs.language)?.label} · {prefs.voice}</span>
+              <span className="hidden sm:inline">{voiceCfg.available ? `${voiceCfg.languages.find((l) => l.id === prefs.language)?.label} · ${prefs.voice}` : "Voice not set up"}</span>
             </button>
           )}
         </div>
@@ -360,7 +386,13 @@ function AskTab({ health }: { health: Health }) {
                         </div>
                       )}
                       <div className="mt-2 flex items-center justify-end gap-1">
-                        {voiceOn && prefs && <SpeakButton messageId={m.id} text={m.content} language={prefs.language} voice={prefs.voice} />}
+                        {voiceOn && prefs ? (
+                          <SpeakButton messageId={m.id} text={m.content} language={prefs.language} voice={prefs.voice} />
+                        ) : voiceCfg ? (
+                          <span className="flex h-7 cursor-help items-center gap-1 rounded-lg px-2 text-xs font-semibold text-muted/70" title={voiceCfg.available ? "Voice is switched off in your voice settings." : (voiceCfg.reason ?? "Voice isn't available.")}>
+                            <VolumeX className="h-3.5 w-3.5" /> {voiceCfg.available ? "Voice off" : "Voice not set up"}
+                          </span>
+                        ) : null}
                         <span className="flex-1" />
                         {([1, -1] as const).map((r) => (
                           <button key={r} onClick={() => rate(m.id, r)} className={cn("grid h-7 w-7 place-items-center rounded-lg text-muted hover:bg-white", rated[m.id] === r && "bg-violet-100 text-violet-700")} aria-label={r === 1 ? "Helpful answer" : "Not helpful"}>

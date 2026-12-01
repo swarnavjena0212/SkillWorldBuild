@@ -56,7 +56,9 @@ export function FeatureLauncher({ voiceLive, backendLive }: { voiceLive: boolean
   const auth = useGameStore((s) => s.auth);
   const [persona, setPersona] = useState<PersonaId>(auth.isDemo && auth.persona ? auth.persona : "moderate");
   const [opening, setOpening] = useState<string | null>(null);
-  const current = auth.status === "authenticated" && auth.isDemo && auth.persona === persona;
+  // Reuse the session only if it can reach everything: a browser-only session made while the backend
+  // was down is replaced by a server one once the backend is back.
+  const current = auth.status === "authenticated" && auth.isDemo && auth.persona === persona && (backendLive === false || auth.mode === "server");
 
   async function open(f: Feature) {
     setOpening(f.id);

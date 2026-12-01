@@ -67,7 +67,7 @@ class LearnerContext:
             f"Learner: {self.display_name}. Goal: {self.profile.get('goal_label') or 'not set'}. "
             f"Experience: {self.profile.get('experience') or 'not set'}. Daily time: {self.profile.get('daily_minutes') or '?'} min.",
             f"Skills selected: {', '.join(self.profile.get('skills') or ['sql'])}. Only SQL is an active module today.",
-            f"Challenges solved: {self.summary['challenges_completed']} (accuracy {self.summary['accuracy_pct']}% over {self.summary['attempts']} attempts).",
+            f"Challenges solved in total: {self.summary['challenges_completed']}. Accuracy {self.summary['accuracy_pct']}% over the {self.summary['attempts']} attempts recorded in detail.",
             "SQL paths: " + "; ".join(f"{p['title']} {p['done']}/{p['total']}" for p in self.paths) + ".",
         ]
         if self.strengths:
@@ -209,7 +209,11 @@ def observations(ctx: LearnerContext) -> list[str]:
     s = ctx.summary
     if s["attempts"] == 0:
         return ["You haven't attempted any challenges yet, so there's nothing to analyse. Your first SQL Fundamentals challenge takes about three minutes."]
-    out.append(f"You've solved {s['challenges_completed']} challenges with {s['accuracy_pct']}% accuracy across {s['attempts']} attempts.")
+    if s["challenges_completed"] > s["unique_challenges"]:
+        # Older activity is only kept as a total, so accuracy refers to the detailed recent attempts.
+        out.append(f"You've solved {s['challenges_completed']} challenges in total. Across your {s['attempts']} most recent recorded attempts, your accuracy is {s['accuracy_pct']}%.")
+    else:
+        out.append(f"You've solved {s['challenges_completed']} challenges with {s['accuracy_pct']}% accuracy across {s['attempts']} attempts.")
     finished = [p["title"] for p in ctx.paths if p["pct"] == 1]
     if finished:
         out.append(f"You've completed every challenge in {', '.join(finished)}.")
