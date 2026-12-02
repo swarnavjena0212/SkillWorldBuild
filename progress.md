@@ -150,7 +150,7 @@ What we chose, what we didn't, and why. These are the choices most likely to be 
 | 15 | `fe953c3` | Practice Arena graded on the server; SkillProof counts only verified evidence; team rewards ignore keyword padding. |
 | 16 | `03916ae` | Devil's-advocate review applied: status table, decisions, risks, open questions; detail moved to ARCHITECTURE.md. |
 | 17 | `e1b669f` | Re-ran the full feature spec against the code: all seven features present. Closed its two gaps: the game world is now saved in the database (with stale-tab protection; a reload bug found in testing was fixed), and Alembic migration scripts were added. |
-| 18 | (docs) | This update. |
+| 18 | `9fb29e9`, `4fffa15` | Recorded `e1b669f` in this file, ARCHITECTURE.md and the README (status, decisions, risks, migration commands, table mapping, new endpoint). |
 
 ---
 
@@ -180,6 +180,7 @@ With every change:
 3. Add to **§4** if we made a choice someone might question later.
 4. Add to, or close, items in **§5 Risks** and **§6 Open questions**.
 5. Update the "Last updated" line at the top.
+6. Commits that only fill in commit codes in this file (bookkeeping) don't get their own row, so no placeholder is ever left behind.
 
 Never describe something as working unless it has been run and checked.
 
@@ -189,7 +190,8 @@ Never describe something as working unless it has been run and checked.
 
 | Date | Commit | Change | Why |
 | --- | --- | --- | --- |
-| 2 Dec 2026 | (docs) | Recorded `e1b669f` here, in ARCHITECTURE.md and the README. | Keep the docs in step with the code. |
+| 2 Dec 2026 | `4fffa15` | README table note now mentions migrations. | It still said tables are only created on startup. |
+| 2 Dec 2026 | `9fb29e9` | Recorded `e1b669f` here, in ARCHITECTURE.md and the README. | Keep the docs in step with the code. |
 | 2 Dec 2026 | `e1b669f` | Game world saved in the database; Alembic migrations. | The spec requires database persistence (not only browser storage) and migration scripts. |
 | 2 Dec 2026 | `03916ae` | Restructured this file after a devil's-advocate review; added ARCHITECTURE.md. | It oversold the product and repeated the README. |
 | 2 Dec 2026 | `fe953c3` | Server-graded Practice Arena; verified-only SkillProof evidence; objective-only team rewards. | SkillProof evidence could be faked from the browser. |
