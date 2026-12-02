@@ -87,7 +87,7 @@ Optional: `cp backend/.env.example backend/.env` and add `ANTHROPIC_API_KEY` for
 ### Tests
 
 ```bash
-npm run test:api   # 45 backend tests: auth & isolation, privacy, retrieval, recommendations, mentor, voice (Gnani mocked), missions, roadmap, SkillProof, twin, interviews, teams, battles
+npm run test:api   # 50 backend tests: auth & isolation, privacy, retrieval, recommendations, mentor, voice (Gnani mocked), practice grading, missions, roadmap, SkillProof, twin, interviews, teams, battles
 npx tsc --noEmit && npm run lint
 ```
 
@@ -113,6 +113,7 @@ npx tsc --noEmit && npm run lint
 | POST | `/api/mentor/voice-chat` | Voice turn: audio or transcript -> mentor -> answer + speech plan |
 | GET/POST | `/api/avatar/capabilities` · `/api/avatar/generate` | Photo-to-avatar (photo held in memory only) |
 | GET | `/api/health` | Mode report: LLM, embeddings, database, avatar service |
+| POST | `/api/practice/{id}/check` | Grade a Practice Arena answer on the server (records a verified attempt) |
 | GET/POST | `/api/sql/dataset` · `/api/sql/run` | Dataset schema · run a read-only query |
 | GET | `/api/missions` · `/api/missions/{id}` · `/api/missions/{id}/report` | Missions (answer keys stay on the server) |
 | POST/PUT | `/api/missions/{id}/tasks/{task}/run` · `/hint` · `/progress` · `/submit` · `/restart` · `/api/missions/generate` | Run & check, hints, autosave, evaluate, retry, generate |
@@ -144,6 +145,6 @@ See `backend/.env.example`. Key ones: `AUTH_SECRET`, `DATABASE_URL`, `ANTHROPIC_
 - **League-only SkillProof:** means visible to signed-in SkillSprint learners, since leagues are simulated in the browser.
 - **Migrations:** new tables are created automatically on startup (SQLAlchemy `create_all`); a migration tool such as Alembic is the next step before production schema changes.
 - **Password reset:** the endpoint exists but no email provider is configured.
-- **Game state:** XP, resources, house, leagues and rivals are simulated in the browser; only learning events and profiles live on the server.
-- **SQL grading:** checks query structure rather than executing queries in a sandbox.
+- **Game state:** XP, resources, house, leagues and rivals live in the browser and can be edited by the user; server-decided rewards are synced in. See progress.md (Known problems & risks).
+- **SQL grading:** Practice Arena, missions, battles and team SQL are graded on the server by running the query on a read-only dataset and comparing results (`POST /api/practice/{id}/check` for practice). Offline, practice falls back to browser pattern checks labelled "not verified", which never count as SkillProof evidence. Guided projects are still graded in the browser.
 - **Skills:** only SQL is an active module; other skills are labelled "coming soon".
