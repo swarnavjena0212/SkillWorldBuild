@@ -201,7 +201,7 @@ Never describe something as working unless it has been run and checked.
 
 | Date | Commit | Change | Why |
 | --- | --- | --- | --- |
-| 2 Dec 2026 | (research) | Started docs/user-research.md with the first interview (P1). Added risk #12 and open questions 8–9. | Ground product decisions in what users say. |
+| 2 Dec 2026 | `01557a1` | Started docs/user-research.md with the first interview (P1). Added risk #12 and open questions 8–9. | Ground product decisions in what users say. |
 | 2 Dec 2026 | `76d653a` | SkillProof Card with five tiers and one-time rewards. | Make verified progress visible and rewarding. |
 | 2 Dec 2026 | `4fffa15` | README table note now mentions migrations. | It still said tables are only created on startup. |
 | 2 Dec 2026 | `9fb29e9` | Recorded `e1b669f` here, in ARCHITECTURE.md and the README. | Keep the docs in step with the code. |
