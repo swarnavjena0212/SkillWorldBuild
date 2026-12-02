@@ -6,9 +6,10 @@ import type { AuthUser } from "@/lib/auth/types";
 import { useGameStore } from "@/store/game-store";
 import { createPersonaState, PERSONAS } from "@/data/mock-user";
 import { sqlModule } from "@/modules/skills/sql";
-import type { GameData, PersonaId } from "@/types/state";
+import { STATE_VERSION, type GameData, type PersonaId } from "@/types/state";
 import type { AvatarConfig } from "@/types/avatar";
 import type { ExperienceLevel } from "@/types/game";
+import { fetchServerWorld, resetSync, saveWorld } from "@/lib/game-sync";
 
 /* ---------------- per-user local saves (game progress stays in the browser in this prototype) ---------------- */
 
@@ -65,6 +66,10 @@ export async function beginSession(user: AuthUser, mode: "server" | "local") {
   store.startSession({ id: user.id, name: user.displayName, email: user.email, mode }, saved);
 
   if (mode === "server") {
+    // The database copy of the world wins over this browser's copy, so progress follows the player.
+    resetSync();
+    const world = await fetchServerWorld();
+    if (world && world.version === STATE_VERSION) store.startSession({ id: user.id, name: user.displayName, email: user.email, mode }, { ...world, auth: useGameStore.getState().auth });
     const profile = await api<ServerProfile>("/api/profile").catch(() => null);
     if (profile) {
       if (profile.avatar && !useGameStore.getState().profile.avatarConfig) store.setAvatar(profile.avatar);
@@ -86,6 +91,7 @@ export function nextRouteAfterAuth(): string {
 
 export async function signOut() {
   stashCurrentSave();
+  await saveWorld(); // make sure the latest progress is in the database before the session ends
   const auth = await getAuth();
   await auth.logout();
   useGameStore.getState().logout();

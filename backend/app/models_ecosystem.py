@@ -262,3 +262,16 @@ class CompetitionFlag(Base):
     kind: Mapped[str] = mapped_column(String(32))
     detail: Mapped[str] = mapped_column(String(300))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class GameState(Base):
+    """The player's game world (XP, resources, house, streak, leagues), persisted per user.
+
+    Rules still run in the browser, so this is persistence, not authority: see progress.md risks.
+    """
+
+    __tablename__ = "game_states"
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    data: Mapped[dict] = mapped_column(JSON)
+    revision: Mapped[int] = mapped_column(Integer, default=1)  # optimistic concurrency: stale writes are rejected
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)

@@ -54,6 +54,9 @@ class Settings:
     session_hours: int = field(default_factory=lambda: int(os.getenv("SESSION_HOURS", "24")))
     remember_days: int = field(default_factory=lambda: int(os.getenv("REMEMBER_DAYS", "30")))
     allow_demo_login: bool = field(default_factory=lambda: _env_bool("ALLOW_DEMO_LOGIN", True))
+    # Development creates missing tables on startup. Production should set this to false and run
+    # `alembic upgrade head` (see backend/migrations) so schema changes are versioned and reversible.
+    auto_create_tables: bool = field(default_factory=lambda: _env_bool("AUTO_CREATE_TABLES", True))
 
     # LLM (Claude via the official Anthropic SDK). Absent key => clearly labelled offline mode.
     anthropic_api_key: str | None = field(default_factory=lambda: os.getenv("ANTHROPIC_API_KEY") or None)
