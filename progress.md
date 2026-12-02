@@ -7,7 +7,7 @@
 > - **How things are built** (stack, folders, every flowchart, database): [ARCHITECTURE.md](ARCHITECTURE.md)
 > - **How to run it** (commands, keys, settings): [README.md](README.md)
 >
-> Last updated: **2 Dec 2026**, describing code at commit `e1b669f`.
+> Last updated: **2 Dec 2026**, describing code at commit `76d653a`.
 
 ---
 
@@ -24,6 +24,7 @@ How ready each part is, and how it has been tested. Labels:
 | Practice Arena (SQL) | **Ready** | Automated + browser | Graded on the server since `fe953c3`. Offline, it falls back to a browser check labelled "not verified". |
 | Real-World Missions | **Ready** (feedback in **Fallback**) | Automated + browser | Query grading is objective. Written feedback is a keyword rubric until a Claude key is added. |
 | SkillProof | **Ready** | Automated + browser | Evidence tiers count only server-verified work. |
+| SkillProof Card | **Ready** | Automated + browser | Five tiers (Classic → Quantum) from verified evidence, one-time rewards, themes, finishes, image download, on the public profile. Reward amounts are a first guess (see open questions). |
 | Live Battles | **Ready** (needs players) | Automated + browser | Fair and server-scored, but leaderboards are empty until real people play. |
 | Team Challenges | **Ready** | Automated; browser for one user only | Multi-person flows are tested only in automated tests. |
 | Career Roadmap | **Ready** | Automated + browser | Python, BI and other stages are "coming soon" and never block. |
@@ -96,6 +97,8 @@ What we chose, what we didn't, and why. These are the choices most likely to be 
 | Voice | Push-to-talk clips | Live streaming | Simpler, works with Gnani's REST API. | A little slower than live. |
 | Battle players | **No fake players** | Bots to fill leaderboards | Fake results would be dishonest. | Battles look empty until people join. |
 | Schema changes | **Alembic migrations** (auto-create kept for local dev) | Auto-create only | Versioned, reversible schema changes for production. | Every table change now needs a migration (a test enforces it). |
+| SkillProof Card tiers | Unlock from **server-verified evidence** only; one-time reward per tier through the reward ledger | Unlocking from XP or level | XP still runs in the browser; evidence is trustworthy, so the card can be too. | Players who only practise offline can't upgrade the card. |
+| Card look | Clearly **not a payment card** (no network logos, no payment-style number, labelled) | A realistic credit-card copy | Avoid anything that could be mistaken for, or used as, a real card. | Slightly less "real" looking. |
 | Spec table names | Fewer, combined tables | One table per name in the spec | The spec allows it ("don't blindly create every table"): e.g. mission tasks live inside `missions`, interview questions and answers share `interview_turns`, recommendations and skill evidence are computed from the shared learner context. | Mapping documented in ARCHITECTURE.md §6. |
 
 ---
@@ -126,6 +129,7 @@ What we chose, what we didn't, and why. These are the choices most likely to be 
 4. **Battles without players:** keep them as they are, or hide them until there are enough users?
 5. **Keys for real testing:** when can we run one session with real Claude and Gnani keys?
 6. **Target users:** if Indian-language speakers are a focus, should the interface be translated?
+7. **SkillProof Card rewards:** Silver +100 XP up to Quantum +600 XP (plus resources and league points). Are these amounts right for the game's balance?
 
 ---
 
@@ -150,6 +154,7 @@ What we chose, what we didn't, and why. These are the choices most likely to be 
 | 15 | `fe953c3` | Practice Arena graded on the server; SkillProof counts only verified evidence; team rewards ignore keyword padding. |
 | 16 | `03916ae` | Devil's-advocate review applied: status table, decisions, risks, open questions; detail moved to ARCHITECTURE.md. |
 | 17 | `e1b669f` | Re-ran the full feature spec against the code: all seven features present. Closed its two gaps: the game world is now saved in the database (with stale-tab protection; a reload bug found in testing was fixed), and Alembic migration scripts were added. |
+| 19 | `76d653a` | **SkillProof Card**: a credit-card-style badge with five tiers (Classic, Silver, Gold, Platinum, Quantum) earned from verified evidence. Each new tier gives a one-time reward. Learners pick an earned theme, a finish (matte, gloss, holographic) and which stats to show, and can download it as an image; it also appears on the public profile. First real use of a database migration (adds the card settings column). Browser testing fixed a seam in the holographic effect and made the card switch to a newly earned tier automatically. |
 | 18 | `9fb29e9`, `4fffa15` | Recorded `e1b669f` in this file, ARCHITECTURE.md and the README (status, decisions, risks, migration commands, table mapping, new endpoint). |
 
 ---
@@ -160,6 +165,8 @@ Full explanations are in [ARCHITECTURE.md §7](ARCHITECTURE.md#7-external-servic
 
 | Tool | One line |
 | --- | --- |
+| **html-to-image** | Turns the SkillProof Card into a downloadable PNG in the browser. |
+| **Alembic** | Versioned database migrations: how the database changes safely over time. |
 | **Claude** (Anthropic) | The AI that writes mentor answers, missions and feedback. Never decides rewards. |
 | **RAG** | The mentor looks things up in 15 curated guides and cites them. |
 | **LangGraph** | Runs the mentor as small steps (load, classify, search, answer, recommend). |
@@ -190,6 +197,7 @@ Never describe something as working unless it has been run and checked.
 
 | Date | Commit | Change | Why |
 | --- | --- | --- | --- |
+| 2 Dec 2026 | `76d653a` | SkillProof Card with five tiers and one-time rewards. | Make verified progress visible and rewarding. |
 | 2 Dec 2026 | `4fffa15` | README table note now mentions migrations. | It still said tables are only created on startup. |
 | 2 Dec 2026 | `9fb29e9` | Recorded `e1b669f` here, in ARCHITECTURE.md and the README. | Keep the docs in step with the code. |
 | 2 Dec 2026 | `e1b669f` | Game world saved in the database; Alembic migrations. | The spec requires database persistence (not only browser storage) and migration scripts. |

@@ -95,7 +95,7 @@ Optional: `cp backend/.env.example backend/.env` and add `ANTHROPIC_API_KEY` for
 ### Tests
 
 ```bash
-npm run test:api   # 53 backend tests: auth & isolation, privacy, retrieval, recommendations, mentor, voice (Gnani mocked), practice grading, missions, roadmap, SkillProof, twin, interviews, teams, battles
+npm run test:api   # 55 backend tests: auth & isolation, privacy, retrieval, recommendations, mentor, voice (Gnani mocked), practice grading, missions, roadmap, SkillProof, twin, interviews, teams, battles
 npx tsc --noEmit && npm run lint
 ```
 
@@ -129,6 +129,7 @@ npx tsc --noEmit && npm run lint
 | GET/POST | `/api/rewards/pending` · `/api/rewards/claim` | Server-decided rewards for the player's world |
 | GET/PUT | `/api/roadmap` · `/api/roadmap/goals` | Career goal and adaptive roadmap |
 | GET/PUT | `/api/skillproof` · GET `/api/skillproof/public/{handle}` | Owner settings and preview · opt-in public profile |
+| GET/PUT | `/api/skillproof/card` | SkillProof Card: tier status (grants one-time tier rewards), theme, finish, shown stats |
 | GET/PUT | `/api/twin` · `/api/twin/corrections` | Learning Twin profile · "I know this" and hidden insights |
 | GET/POST | `/api/interviews` · `/api/interviews/{id}` · `/answer` · `/end` | Adaptive interviews and reports |
 | GET/POST/PUT | `/api/teams` · `/join` · `/{id}` · `/roles` · `/work` · `/submit` · `/leave` · `/block` · `/report` | Team challenges |

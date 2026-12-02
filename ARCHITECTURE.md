@@ -2,7 +2,7 @@
 
 > The detailed companion to [progress.md](progress.md). Start there for status, decisions and risks; come here for how things are built. Setup, commands and environment variables live in the [README](README.md) only.
 >
-> Matches commit `e1b669f` (2 Dec 2026).
+> Matches commit `76d653a` (2 Dec 2026).
 
 ## Contents
 
@@ -31,6 +31,7 @@
 | Framer Motion | 14 | Animations. |
 | lucide-react | 1.85 | Icons. |
 | Custom isometric SVG | ours | The 3D-looking house and world (`src/components/world/iso.tsx`). |
+| html-to-image | 1.11.13 | Exports the SkillProof Card as a PNG. |
 | Web Audio API | browser | Push-to-talk recording as 16 kHz WAV. |
 | Web Crypto | browser | Password hashing for the offline development login only. |
 
@@ -47,7 +48,7 @@
 | langchain-text-splitters, rank-bm25, NumPy | Knowledge-base chunking, keyword search, vector maths. |
 | httpx | Calls to Gnani and the optional avatar service. |
 | sqlite3 (built in) | The read-only SQL sandboxes. |
-| pytest | 53 automated backend tests. |
+| pytest | 55 automated backend tests. |
 | Alembic | Versioned database migrations (`backend/migrations/`). |
 
 ### Data
@@ -81,6 +82,7 @@
 | `backend/app/missions/`, `career/`, `interviews/`, `teams/`, `battles/` | One folder per feature engine. |
 | `backend/app/evaluation.py` | Shared grading (objective vs written feedback). |
 | `backend/app/rewards.py` | **The only place rewards are decided.** |
+| `backend/app/career/card.py`, `src/components/eco/{SkillProofCard,CardStudio}.tsx` | SkillProof Card: tier rules, rewards, settings; card face and studio. |
 
 ---
 
@@ -175,6 +177,18 @@ sequenceDiagram
 ```
 
 The last synced revision is remembered per account in the browser, so a page reload continues normally instead of being treated as a stale copy.
+
+### SkillProof Card (since `76d653a`)
+
+```mermaid
+flowchart LR
+    V[Verified evidence:<br/>challenges, missions,<br/>interviews, battles] --> T{Tier rules}
+    T --> C[Classic] --> S[Silver] --> G[Gold] --> P[Platinum] --> Q[Quantum]
+    T -->|first time a tier is reached| L[Reward ledger:<br/>one-time grant card:&lt;tier&gt;]
+    L --> W[XP, resources, badge in your world]
+    T --> Face[Card face: earned theme,<br/>finish, chosen stats]
+    Face --> Pub[Public profile<br/>hidden fields removed on server]
+```
 
 ### Asking the AI Mentor
 
@@ -274,6 +288,7 @@ The most important design rule: **anything that becomes evidence or a reward mus
 | Guided project pass | Browser | Self-reported |
 | XP, resources, house, league rank | Rules run in the browser; saved in the database | Persisted, but **not trustworthy yet** (known risk) |
 | Rewards from server features | Reward ledger | Verified, applied once |
+| SkillProof Card tier | Server, from verified evidence | Verified; its reward is granted once |
 
 SkillProof's *Demonstrated* and *Project-proven* tiers use only verified rows.
 
@@ -319,7 +334,7 @@ erDiagram
 
 | Game world | `game_states` |
 
-**Migrations.** `backend/migrations/` holds Alembic scripts (baseline `d52f12143a6b` creates all 29 tables, with a pgvector column on PostgreSQL). Local development still auto-creates tables; production sets `AUTO_CREATE_TABLES=false` and runs `alembic upgrade head`. `tests/test_migrations.py` fails if a table changes without a new migration.
+**Migrations.** `backend/migrations/` holds Alembic scripts: baseline `d52f12143a6b` creates all 29 tables (with a pgvector column on PostgreSQL), and `5031893aab91` adds `skillproof_profiles.card` (card theme, finish and shown fields). Local development still auto-creates tables; production sets `AUTO_CREATE_TABLES=false` and runs `alembic upgrade head`. `tests/test_migrations.py` fails if a table changes without a new migration.
 
 **Spec table names → our tables** (the spec allows combining equivalent models):
 
