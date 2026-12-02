@@ -95,5 +95,26 @@ class MentorLLM:
         return text
 
 
+def structured(llm: "MentorLLM", system: str, prompt: str, schema: dict, max_tokens: int = 3000, effort: str = "medium") -> dict:
+    """Shared structured-output call used by missions, interviews, evaluation and teams.
+
+    The JSON schema is enforced by the API; callers still validate business rules (for example
+    that generated SQL actually runs) before using the result.
+    """
+    response = llm._create(
+        max_tokens=max_tokens,
+        output_config={"effort": effort, "format": {"type": "json_schema", "schema": schema}},
+        system=system,
+        messages=[{"role": "user", "content": prompt}],
+    )
+    try:
+        data = json.loads(llm._text(response))
+    except json.JSONDecodeError as e:
+        raise LLMUnavailable("The AI returned malformed output.") from e
+    if not isinstance(data, dict):
+        raise LLMUnavailable("The AI returned an unexpected shape.")
+    return data
+
+
 def get_llm() -> MentorLLM | None:
     return MentorLLM() if settings.llm_enabled else None

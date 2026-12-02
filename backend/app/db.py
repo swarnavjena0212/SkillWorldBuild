@@ -20,7 +20,7 @@ SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False
 
 
 def init_db() -> None:
-    from . import models  # noqa: F401  (register tables)
+    from . import models, models_ecosystem  # noqa: F401  (register tables)
 
     if settings.is_postgres:
         with engine.begin() as conn:
