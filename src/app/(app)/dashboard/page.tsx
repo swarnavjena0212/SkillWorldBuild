@@ -14,6 +14,7 @@ import { RingStat } from "@/components/dashboard/RingStat";
 import { XpChart } from "@/components/dashboard/XpChart";
 import { PathCarousel } from "@/components/dashboard/PathCarousel";
 import { HomeHero } from "@/components/dashboard/HomeHero";
+import { NextSteps } from "@/components/dashboard/NextSteps";
 import { PlayerAvatar } from "@/components/avatar/PlayerAvatar";
 import { useGameStore } from "@/store/game-store";
 import { sqlModule } from "@/modules/skills/sql";
@@ -84,6 +85,8 @@ export default function DashboardPage() {
         </motion.div>
 
         <HomeHero />
+
+        <NextSteps />
 
         <PathCarousel completed={s.learning.completed} unlocked={unlocked} />
 

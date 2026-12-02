@@ -48,6 +48,8 @@ interface Actions {
   toggleWaitlist: (skillId: string) => void;
   updateProfile: (p: Partial<GameData["profile"]>) => void;
   resetDemo: () => void;
+  /** Applies rewards the server already decided and marked claimed (missions, battles, teams, interviews). */
+  applyServerRewards: (grants: { id: string; title: string; xp: number; wood?: number; stone?: number; gold?: number; league_points?: number; source_type: string }[]) => void;
 }
 
 export type GameStore = GameData & Actions;
@@ -190,6 +192,29 @@ export const useGameStore = create<GameStore>()(
         next = state;
         set(next);
         return { reward, levelUp: newLevel > prevLevel ? newLevel : null, newBadges, isDaily };
+      },
+
+      applyServerRewards: (grants) => {
+        if (!grants.length) return;
+        const s = get();
+        const today = dateKey();
+        const total = grants.reduce((a, g) => ({ xp: a.xp + g.xp, wood: a.wood + (g.wood ?? 0), stone: a.stone + (g.stone ?? 0), gold: a.gold + (g.gold ?? 0), lp: a.lp + (g.league_points ?? 0) }), { xp: 0, wood: 0, stone: 0, gold: 0, lp: 0 });
+        const prevLevel = levelFromXp(s.xp);
+        const xp = s.xp + total.xp;
+        const newLevel = levelFromXp(xp);
+        const kind = (t: string): ActivityItem["kind"] => (t === "competition" ? "league" : t === "mission" || t === "team" ? "project" : "achievement");
+        let next: GameData = {
+          ...dataOf(s),
+          xp,
+          resources: applyCost(s.resources, { wood: total.wood, stone: total.stone, gold: total.gold }, 1),
+          league: { ...s.league, points: s.league.points + total.lp },
+          xpByDay: { ...s.xpByDay, [today]: (s.xpByDay[today] ?? 0) + total.xp },
+          activity: [...grants.map((g) => activity({ kind: kind(g.source_type), title: g.title, reward: { xp: g.xp, wood: g.wood ?? 0, stone: g.stone ?? 0, gold: g.gold ?? 0 } })), ...s.activity].slice(0, MAX_LOG),
+          notifications: [...grants.map((g) => notification({ title: g.title, body: `+${g.xp} XP added to your world.`, href: "/world" })), ...s.notifications],
+        };
+        if (newLevel > prevLevel) next.notifications = [notification({ title: `Level ${newLevel} reached!`, body: "New upgrades may now be available in your world.", href: "/world" }), ...next.notifications];
+        next = withBadges(next).state;
+        set(next);
       },
 
       upgradeBuilding: (id) => {

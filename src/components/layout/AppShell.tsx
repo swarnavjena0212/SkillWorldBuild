@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Bell, Flame, LogOut, Palette, RotateCcw, Share2, UserRound, Users } from "lucide-react";
+import { Bell, Flame, LogOut, Menu, Palette, RotateCcw, Share2, UserRound, Users } from "lucide-react";
 import { Logo, LogoMark } from "@/components/shared/Logo";
 import { PlayerAvatar } from "@/components/avatar/PlayerAvatar";
 import { signOut } from "@/lib/session";
@@ -19,7 +19,8 @@ import { useUi } from "@/store/ui-store";
 import { levelProgress } from "@/lib/progression";
 import { TIER_MAP } from "@/data/mock-leagues";
 import { cn, fmt, recentWards, timeAgo } from "@/lib/utils";
-import { isActive, NAV, SECONDARY_NAV } from "./nav";
+import { RewardSync } from "@/components/eco/RewardSync";
+import { isActive, MOBILE_NAV, NAV, SECONDARY_NAV } from "./nav";
 
 function Splash() {
   return (
@@ -293,20 +294,49 @@ function TopBar() {
 
 function BottomNav() {
   const pathname = usePathname();
+  const [more, setMore] = useState(false);
+  const inMore = ![...MOBILE_NAV].some((n) => isActive(pathname, n.href));
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-night-900/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="Main">
-      <div className="grid grid-cols-7">
-        {NAV.map((n) => {
-          const active = isActive(pathname, n.href);
-          return (
-            <Link key={n.href} href={n.href} className={cn("flex flex-col items-center gap-1 py-2.5 text-[10px] font-bold", active ? "text-gold-400" : "text-white/55")} aria-current={active ? "page" : undefined}>
-              <n.icon className="h-5 w-5" />
-              {n.short}
-            </Link>
-          );
-        })}
-      </div>
-    </nav>
+    <>
+      <AnimatePresence>
+        {more && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-30 bg-night-950/50 lg:hidden" onClick={() => setMore(false)}>
+            <motion.nav
+              initial={{ y: 40 }}
+              animate={{ y: 0 }}
+              exit={{ y: 40 }}
+              onClick={(e) => e.stopPropagation()}
+              className="absolute inset-x-3 bottom-[76px] grid grid-cols-3 gap-2 rounded-[24px] bg-night-900 p-3 text-white shadow-lift"
+              aria-label="All sections"
+            >
+              {[...NAV, ...SECONDARY_NAV].map((n) => (
+                <Link key={n.href} href={n.href} onClick={() => setMore(false)} className={cn("flex flex-col items-center gap-1 rounded-2xl p-3 text-center text-[11px] font-bold", isActive(pathname, n.href) ? "bg-white/10 text-gold-400" : "text-white/70 hover:bg-white/5")}>
+                  <n.icon className="h-5 w-5" />
+                  {n.short}
+                </Link>
+              ))}
+            </motion.nav>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-night-900/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="Main">
+        <div className="grid grid-cols-5">
+          {MOBILE_NAV.map((n) => {
+            const active = isActive(pathname, n.href);
+            return (
+              <Link key={n.href} href={n.href} className={cn("flex flex-col items-center gap-1 py-2.5 text-[10px] font-bold", active ? "text-gold-400" : "text-white/55")} aria-current={active ? "page" : undefined}>
+                <n.icon className="h-5 w-5" />
+                {n.short}
+              </Link>
+            );
+          })}
+          <button onClick={() => setMore((m) => !m)} className={cn("flex flex-col items-center gap-1 py-2.5 text-[10px] font-bold", more || inMore ? "text-gold-400" : "text-white/55")} aria-expanded={more}>
+            <Menu className="h-5 w-5" />
+            More
+          </button>
+        </div>
+      </nav>
+    </>
   );
 }
 
@@ -355,6 +385,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main className="mx-auto w-full max-w-[1400px] px-4 pb-28 pt-6 sm:px-6 lg:pb-12">{children}</main>
       </div>
       <BottomNav />
+      <RewardSync />
     </div>
   );
 }

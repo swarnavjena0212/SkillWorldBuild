@@ -46,6 +46,23 @@ mic (push-to-talk, 16 kHz WAV) -> /api/voice/transcribe (Gnani Prisma STT)
 - **Reliability and cost:** Gnani allows one active request per key, so calls are queued locally. Only failures where Gnani definitely didn't process the request are retried: 429, 503 and connection errors. 500s and timeouts are never retried. Per-user rate limits apply, and duplicate `request_id`s are rejected or replayed. Usage records hold timings and counts only; costs are estimated only if you set prices.
 - **Privacy:** keys stay on the server. Recordings are held in memory for one request and never stored or logged. Audio is served with `Cache-Control: no-store` and has no public URL. Voice is never used for identification, and users can switch voice off in Voice settings.
 
+### Skill ecosystem (`backend/app/{sandbox,missions,career,interviews,teams,battles,learner}`)
+
+One connected journey, built on shared services rather than separate AI systems:
+
+| Service | What it does |
+| --- | --- |
+| **SQL sandbox** (`sandbox/`) | Deterministic synthetic e-commerce dataset "ShopKart 2025" (customers, products, orders, order_items, payments, returns) with real patterns to find. Queries run read-only with an authorizer, a 2 s time limit, one statement per call and capped results. |
+| **Missions** (`missions/`) | 5 curated business missions plus a generator (Claude with every answer key executed and validated, or verified templates when no model is set). Tasks are graded by comparing result sets; written findings get AI or rubric feedback. |
+| **Evaluation** (`evaluation.py`) | Keeps objective scoring (correctness, efficiency, approach) apart from subjective feedback (reasoning, interpretation, recommendations). |
+| **Reward ledger** (`rewards.py`) | The only place rewards are decided: deterministic, once per source, never from the LLM. The browser claims grants and applies them to the player's world exactly once. |
+| **Learner context** (`learner/`) | One shared profile for the Mentor, Learning Twin, Roadmap and SkillProof: challenges, missions, interviews, battles, goal and the learner's own corrections. |
+| **Career Roadmap** (`career/roadmap.py`) | Goal templates linked to real paths, missions and interviews. Inserts targeted practice for gaps, marks demonstrated material, never blocks on modules that aren't live, and logs every change with a reason. |
+| **SkillProof** (`career/skillproof.py`) | Evidence-based passport with three tiers (Practised, Demonstrated, Project-proven), a project portfolio and an opt-in public page (private / league-only / public, per-section approval). |
+| **Interviews** (`interviews/`) | Adaptive interviewer for SQL and Data Analyst: weak answers lead to an easier follow-up on the same concept, strong ones to harder questions. Claude scoring when configured, key-point rubric otherwise. Voice via Gnani when configured. |
+| **Teams** (`teams/`) | Private invite codes, roles with one owner each, per-member deliverables, credit and rewards only for submitted work, block and report, no direct messaging. |
+| **Live Battles** (`battles/`) | Rolling schedule, equivalent randomised problem variants, server-side timing and scoring, solved problems locked, rate limits, transparent tie-breaks, review-only flags, rewards via the ledger. |
+
 ## Run it locally
 
 Prerequisites: Node 20+, Python 3.12.
@@ -70,7 +87,7 @@ Optional: `cp backend/.env.example backend/.env` and add `ANTHROPIC_API_KEY` for
 ### Tests
 
 ```bash
-npm run test:api   # 31 backend tests: auth & isolation, privacy, retrieval, recommendations, mentor workflow, voice (Gnani mocked)
+npm run test:api   # 45 backend tests: auth & isolation, privacy, retrieval, recommendations, mentor, voice (Gnani mocked), missions, roadmap, SkillProof, twin, interviews, teams, battles
 npx tsc --noEmit && npm run lint
 ```
 
@@ -96,10 +113,21 @@ npx tsc --noEmit && npm run lint
 | POST | `/api/mentor/voice-chat` | Voice turn: audio or transcript -> mentor -> answer + speech plan |
 | GET/POST | `/api/avatar/capabilities` · `/api/avatar/generate` | Photo-to-avatar (photo held in memory only) |
 | GET | `/api/health` | Mode report: LLM, embeddings, database, avatar service |
+| GET/POST | `/api/sql/dataset` · `/api/sql/run` | Dataset schema · run a read-only query |
+| GET | `/api/missions` · `/api/missions/{id}` · `/api/missions/{id}/report` | Missions (answer keys stay on the server) |
+| POST/PUT | `/api/missions/{id}/tasks/{task}/run` · `/hint` · `/progress` · `/submit` · `/restart` · `/api/missions/generate` | Run & check, hints, autosave, evaluate, retry, generate |
+| GET/POST | `/api/rewards/pending` · `/api/rewards/claim` | Server-decided rewards for the player's world |
+| GET/PUT | `/api/roadmap` · `/api/roadmap/goals` | Career goal and adaptive roadmap |
+| GET/PUT | `/api/skillproof` · GET `/api/skillproof/public/{handle}` | Owner settings and preview · opt-in public profile |
+| GET/PUT | `/api/twin` · `/api/twin/corrections` | Learning Twin profile · "I know this" and hidden insights |
+| GET/POST | `/api/interviews` · `/api/interviews/{id}` · `/answer` · `/end` | Adaptive interviews and reports |
+| GET/POST/PUT | `/api/teams` · `/join` · `/{id}` · `/roles` · `/work` · `/submit` · `/leave` · `/block` · `/report` | Team challenges |
+| GET/POST | `/api/battles` · `/{id}` · `/register` · `/submit` | Live battles, problems and leaderboards |
+| GET | `/api/home/next` | Dashboard: what should I do next? |
 
 ## Database tables
 
-`users`, `profiles`, `learning_events`, `chat_messages` (now with `channel` text/voice in `meta`), `mentor_feedback`, `kb_chunks`, `voice_preferences`, `voice_usage` (metadata only) (embedding column is `vector(EMBEDDING_DIM)` on Postgres, JSON on SQLite). Tables are created on startup.
+`users`, `profiles`, `learning_events`, `chat_messages` (now with `channel` text/voice in `meta`), `mentor_feedback`, `kb_chunks`, `voice_preferences`, `voice_usage` (metadata only), `reward_grants`, `missions`, `mission_submissions`, `mission_evaluations`, `career_roadmaps`, `interviews`, `interview_turns`, `interview_reports`, `skillproof_profiles`, `learner_profiles`, `teams`, `team_members`, `team_submissions`, `user_blocks`, `abuse_reports`, `competitions`, `competition_participants`, `competition_submissions`, `competition_results`, `competition_flags` (embedding column is `vector(EMBEDDING_DIM)` on Postgres, JSON on SQLite). Tables are created on startup.
 
 ## Environment variables
 
@@ -111,6 +139,10 @@ See `backend/.env.example`. Key ones: `AUTH_SECRET`, `DATABASE_URL`, `ANTHROPIC_
 - **Embeddings:** the default `hashing` embedder is a dependency-free development option (vocabulary overlap, not semantics). Use Voyage for production quality.
 - **Avatar generation:** no image model is configured by default. Photos aren't processed; the photo is shown beside the avatar designer on that screen only, so users can match face shape, skin tone, hair, eyes, brows, nose, mouth and facial hair by eye. No face analysis is done.
 - **Voice:** without `GNANI_API_KEY`, voice chat and speaker buttons are hidden and explained, and text chat works as usual. STT is clip-based (push-to-talk), not real-time streaming; Gnani's WebSocket stream would need a backend proxy and is the next step. Offline (no-LLM) answers are English only.
+- **Missions, interviews, team feedback:** without `ANTHROPIC_API_KEY` written work is scored by a transparent keyword rubric and generated missions come from verified templates; every screen labels which mode was used. Query grading is always objective.
+- **Skills:** missions, battles and team SQL parts run on the SQL module; Python and AI Engineering appear as "coming soon" (roadmap stages, interview categories, announced battles) and never block progress.
+- **League-only SkillProof:** means visible to signed-in SkillSprint learners, since leagues are simulated in the browser.
+- **Migrations:** new tables are created automatically on startup (SQLAlchemy `create_all`); a migration tool such as Alembic is the next step before production schema changes.
 - **Password reset:** the endpoint exists but no email provider is configured.
 - **Game state:** XP, resources, house, leagues and rivals are simulated in the browser; only learning events and profiles live on the server.
 - **SQL grading:** checks query structure rather than executing queries in a sandbox.

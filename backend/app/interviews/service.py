@@ -206,6 +206,8 @@ def finish(db: Session, sess: InterviewSession, ctx_struggles: list[dict]) -> di
     problem = avg(by_kind.get("practical", []) + by_kind.get("case", []) + by_kind.get("debugging", [])) or avg(scores)
     conceptual = avg([avg(v) for v in by_concept.values()])
     revise = [c for c, v in by_concept.items() if avg(v) < 60]
+    strong = [c for c, v in by_concept.items() if avg(v) >= 60]
+    best = max(strong, key=lambda c: avg(by_concept[c])) if strong else None
     practice = []
     for c in revise:
         if c in CONCEPT_PRACTICE:
@@ -227,7 +229,7 @@ def finish(db: Session, sess: InterviewSession, ctx_struggles: list[dict]) -> di
         "mode": sess.mode if all(t.evaluation.get("mode") == sess.mode for t in turns) else "rubric",
         "summary": (
             f"You answered {len(turns)} question(s) with a level-weighted score of {weighted}/100. "
-            + (f"Strongest on {max(by_concept, key=lambda c: avg(by_concept[c]))}. " if by_concept else "")
+            + (f"Strongest on {best}. " if best else "")
             + (f"Revise {', '.join(revise)} next." if revise else "No concept fell below 60, so try a harder difficulty next time.")
         ),
         "note": "Scores are practice feedback from SkillSprint, not a hiring assessment.",

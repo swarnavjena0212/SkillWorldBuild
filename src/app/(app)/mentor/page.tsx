@@ -6,7 +6,6 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
   BookOpen,
-  CheckCircle2,
   Eye,
   Info,
   Keyboard,
@@ -22,20 +21,18 @@ import {
   ThumbsDown,
   ThumbsUp,
   Trash2,
-  TrendingDown,
-  TrendingUp,
   VolumeX,
-  XCircle,
 } from "lucide-react";
 import { Button, ButtonLink } from "@/components/shared/Button";
-import { Chip, Panel, ProgressBar, SectionTitle } from "@/components/shared/ui";
+import { Chip, Panel, SectionTitle } from "@/components/shared/ui";
 import { Modal } from "@/components/shared/Modal";
 import { PlayerAvatar } from "@/components/avatar/PlayerAvatar";
 import { useGameStore } from "@/store/game-store";
 import { useUi } from "@/store/ui-store";
 import { api, ApiError, backendHealth, type Health } from "@/lib/api";
-import { cn, timeAgo } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { SpeakButton } from "@/components/mentor/SpeakButton";
+import { TwinTab } from "@/components/eco/TwinTab";
 import { VoiceChat } from "@/components/mentor/VoiceChat";
 import { VoiceSettings } from "@/components/mentor/VoiceSettings";
 import { clearSpeechCache, getVoiceConfig, type VoiceConfig, type VoicePrefs } from "@/lib/voice/client";
@@ -73,28 +70,6 @@ interface Msg {
   channel?: "text" | "voice";
   pending?: boolean;
 }
-interface Concept {
-  concept: string;
-  path_title: string;
-  attempts: number;
-  correct: number;
-  fails: number;
-  accuracy: number;
-  common_mistakes: string[];
-}
-interface Progress {
-  skills: { id: string; active: boolean }[];
-  summary: { attempts: number; accuracy_pct: number; challenges_completed: number; unique_challenges: number; projects_completed: number; overall_progress_pct: number };
-  paths: { id: string; title: string; done: number; total: number; pct: number }[];
-  topics_completed: Concept[];
-  strengths: Concept[];
-  needs_improvement: Concept[];
-  frequent_mistakes: { label: string; count: number }[];
-  trend: { active_days_last7: number; last7_accuracy_pct: number; prev7_accuracy_pct: number; last7_attempts: number; prev7_attempts: number };
-  recent_activity: { type: string; title: string; concept?: string; correct?: boolean; passed?: boolean; at: string }[];
-  projects: { id: string; title: string; score: number; passed: boolean }[];
-  observations: string[];
-}
 
 const SUGGESTED = [
   "Where is SQL used in the industry?",
@@ -113,6 +88,9 @@ const KIND_LABEL: Record<string, string> = {
   skillproof: "Show your work",
   complementary_skill: "Complementary skill",
   habit: "Build the habit",
+  mission: "Real-world mission",
+  interview: "Interview practice",
+  roadmap: "Career roadmap",
 };
 
 /** Renders the mentor's lightweight Markdown: paragraphs, bullets, **bold**, `code`, and [S#] citations. */
@@ -469,158 +447,6 @@ function AskTab({ health }: { health: Health }) {
   );
 }
 
-function ProgressTab() {
-  const [data, setData] = useState<Progress | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    api<Progress>("/api/mentor/progress").then(setData).catch((e) => setError(e instanceof Error ? e.message : "Couldn't load progress"));
-  }, []);
-  if (error) return <Panel className="text-rose-700">{error}</Panel>;
-  if (!data)
-    return (
-      <Panel className="flex items-center gap-2 text-muted">
-        <Loader2 className="h-4 w-4 animate-spin" /> Analysing your learning…
-      </Panel>
-    );
-  const t = data.trend;
-  return (
-    <div className="space-y-5">
-      <Panel className="bg-gradient-to-br from-violet-50 to-white">
-        <div className="flex items-start gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-violet-600 text-white">
-            <Sparkles className="h-5 w-5" />
-          </span>
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-violet-700">What your mentor sees</p>
-            <ul className="mt-2 space-y-1.5">
-              {data.observations.map((o) => (
-                <li key={o} className="text-ink">
-                  {o}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </Panel>
-
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {[
-          ["Overall SQL progress", `${data.summary.overall_progress_pct}%`],
-          ["Challenges solved", data.summary.challenges_completed],
-          ["Accuracy", `${data.summary.accuracy_pct}%`],
-          ["Active days (7d)", `${t.active_days_last7} / 7`],
-        ].map(([l, v]) => (
-          <div key={String(l)} className="rounded-3xl border border-line bg-white p-4 shadow-soft">
-            <p className="text-xs font-bold text-muted">{l}</p>
-            <p className="mt-1 font-display text-2xl font-semibold">{v}</p>
-          </div>
-        ))}
-      </div>
-
-      <div className="grid gap-5 lg:grid-cols-2">
-        <Panel>
-          <SectionTitle kicker="Skills" title="What you're learning" />
-          <div className="mb-4 flex flex-wrap gap-2">
-            {data.skills.map((s) => (
-              <Chip key={s.id} tone={s.active ? "emerald" : "neutral"}>
-                {s.id.toUpperCase().replace("-", " ")} {s.active ? "· active" : "· coming soon"}
-              </Chip>
-            ))}
-          </div>
-          <div className="space-y-2.5">
-            {data.paths.map((p) => (
-              <div key={p.id} className="flex items-center gap-3 text-sm">
-                <span className="w-40 shrink-0 truncate font-semibold">{p.title}</span>
-                <ProgressBar value={p.pct} height="h-2" color={p.pct === 1 ? "bg-emerald-500" : "bg-violet-600"} />
-                <span className="w-10 text-right text-xs font-bold text-muted">
-                  {p.done}/{p.total}
-                </span>
-              </div>
-            ))}
-          </div>
-        </Panel>
-        <Panel>
-          <SectionTitle kicker="Topics" title={`${data.topics_completed.length} topics completed`} />
-          <div className="flex flex-wrap gap-1.5">
-            {data.topics_completed.length ? (
-              data.topics_completed.map((c) => (
-                <Chip key={c.concept} tone="violet">
-                  <CheckCircle2 className="h-3 w-3" /> {c.concept}
-                </Chip>
-              ))
-            ) : (
-              <p className="text-sm text-muted">Solve your first challenge and topics will appear here.</p>
-            )}
-          </div>
-          <div className="mt-5 flex items-center gap-3 rounded-2xl bg-surface p-3 text-sm">
-            {t.last7_accuracy_pct >= t.prev7_accuracy_pct ? <TrendingUp className="h-5 w-5 text-emerald-600" /> : <TrendingDown className="h-5 w-5 text-rose-500" />}
-            <span>
-              Accuracy this week <b>{t.last7_accuracy_pct}%</b> vs <b>{t.prev7_accuracy_pct}%</b> the week before ({t.last7_attempts} vs {t.prev7_attempts} attempts).
-            </span>
-          </div>
-        </Panel>
-        <Panel>
-          <SectionTitle kicker="Strengths" title="What you do well" />
-          {data.strengths.length ? (
-            <ul className="space-y-2">
-              {data.strengths.slice(0, 6).map((c) => (
-                <li key={c.concept} className="flex items-center justify-between rounded-2xl bg-emerald-50 px-3 py-2 text-sm">
-                  <span className="font-semibold">{c.concept}</span>
-                  <span className="text-emerald-700">
-                    {c.correct}/{c.attempts} correct
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-sm text-muted">Strengths appear once you&apos;ve answered a concept correctly a few times.</p>
-          )}
-        </Panel>
-        <Panel>
-          <SectionTitle kicker="Needs improvement" title="Where to focus" />
-          {data.needs_improvement.length ? (
-            <ul className="space-y-2">
-              {data.needs_improvement.map((c) => (
-                <li key={c.concept} className="rounded-2xl bg-amber-50 px-3 py-2 text-sm">
-                  <span className="flex justify-between">
-                    <span className="font-semibold">
-                      {c.concept} <span className="font-normal text-muted">· {c.path_title}</span>
-                    </span>
-                    <span className="text-amber-800">{c.fails} misses</span>
-                  </span>
-                  {c.common_mistakes[0] && <span className="mt-0.5 block text-xs text-amber-900">Most often missed: {c.common_mistakes.join(", ")}</span>}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-sm text-muted">No repeated mistakes. Nice work.</p>
-          )}
-        </Panel>
-      </div>
-
-      <Panel>
-        <SectionTitle kicker="Recent learning activity" title="Your last attempts" />
-        {data.recent_activity.length ? (
-          <ul className="space-y-1.5">
-            {data.recent_activity.map((a, i) => (
-              <li key={i} className="flex items-center gap-3 rounded-xl px-2 py-1.5 text-sm hover:bg-surface">
-                {a.correct || a.passed ? <CheckCircle2 className="h-4 w-4 text-emerald-500" /> : <XCircle className="h-4 w-4 text-rose-400" />}
-                <span className="flex-1 truncate font-semibold">
-                  {a.title}
-                  {a.concept && <span className="font-normal text-muted"> · {a.concept}</span>}
-                </span>
-                <span className="text-xs text-muted">{timeAgo(new Date(a.at).getTime())}</span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-sm text-muted">No learning activity recorded yet.</p>
-        )}
-      </Panel>
-    </div>
-  );
-}
-
 function RecommendationsTab() {
   const [recs, setRecs] = useState<Rec[] | null>(null);
   useEffect(() => {
@@ -768,7 +594,7 @@ export default function MentorPage() {
         {(
           [
             ["ask", "Ask Mentor"],
-            ["progress", "My Progress"],
+            ["progress", "Learning Twin"],
             ["recs", "Recommendations"],
           ] as const
         ).map(([k, l]) => (
@@ -780,7 +606,7 @@ export default function MentorPage() {
 
       <div key={`${tab}-${nonce}`}>
         {tab === "ask" && <AskTab health={health} />}
-        {tab === "progress" && <ProgressTab />}
+        {tab === "progress" && <TwinTab />}
         {tab === "recs" && <RecommendationsTab />}
       </div>
 
