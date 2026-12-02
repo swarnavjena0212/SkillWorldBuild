@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from .. import curriculum
 from ..models import LearningEvent, Profile, User
+from .evidence import gather
 
 GOAL_LABELS = {
     "improve": "Improve professional skills",
@@ -57,6 +58,14 @@ class LearnerContext:
     projects: list[dict]
     completed_challenges: list[str]
     tracking_paused: bool
+    # Shared evidence beyond challenge events (missions, interviews, battles, goal, corrections).
+    missions: list[dict] = field(default_factory=list)
+    interviews: list[dict] = field(default_factory=list)
+    battles: list[dict] = field(default_factory=list)
+    goal: dict | None = None
+    known_concepts: list[str] = field(default_factory=list)
+    dismissed_insights: list[str] = field(default_factory=list)
+    focus_minutes_last7: int = 0
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -81,6 +90,16 @@ class LearnerContext:
         if self.projects:
             lines.append("Projects: " + "; ".join(f"{p['title']} {'passed' if p['passed'] else 'in progress'} (score {p['score']})" for p in self.projects) + ".")
         lines.append(f"Active days in last 7: {self.trend['active_days_last7']}. Accuracy last 7 days: {self.trend['last7_accuracy_pct']}%.")
+        if self.goal:
+            lines.append(f"Career goal: {self.goal['label']} (experience: {self.goal['experience']}).")
+        if self.missions:
+            lines.append("Real-world missions: " + "; ".join(f"{m['title']} {m['score']}/100 ({'passed' if m['passed'] else 'not passed'})" for m in self.missions[:5]) + ".")
+        if self.interviews:
+            lines.append("Mock interviews: " + "; ".join(f"{i['category']} {i['difficulty']} {i['overall']}/100" for i in self.interviews[-3:]) + ".")
+        if self.battles:
+            lines.append("Live battles: " + "; ".join(f"{b['title']} rank {b['rank']}" for b in self.battles[-3:]) + ".")
+        if self.known_concepts:
+            lines.append("Learner says they already know: " + ", ".join(self.known_concepts) + ".")
         return "\n".join(lines)
 
 
@@ -147,8 +166,11 @@ def build_context(db: Session, user: User, now: datetime | None = None) -> Learn
         {"concept": s.concept, "path": s.path, "path_title": curriculum.path_title(s.path), "attempts": s.attempts, "correct": s.correct, "fails": s.fails, "accuracy": round(s.accuracy, 2), "common_mistakes": [m for m, _ in s.mistakes.most_common(3)]}
         for s in concepts.values()
     ]
+    extra = gather(db, user.id, now)
+    known = {k.lower() for k in extra["known_concepts"]}
     strengths = sorted([c for c in concept_rows if c["correct"] >= 1 and c["accuracy"] >= 0.75], key=lambda c: (-c["accuracy"], -c["correct"]))
-    struggles = sorted([c for c in concept_rows if c["fails"] >= 2 and c["accuracy"] < 0.6], key=lambda c: (-c["fails"], c["accuracy"]))
+    # A learner's correction ("I already know this") removes a concept from struggles; it never becomes a verified strength.
+    struggles = sorted([c for c in concept_rows if c["fails"] >= 2 and c["accuracy"] < 0.6 and c["concept"].lower() not in known], key=lambda c: (-c["fails"], c["accuracy"]))
 
     recent = [
         {
@@ -200,6 +222,7 @@ def build_context(db: Session, user: User, now: datetime | None = None) -> Learn
         projects=list(projects.values()),
         completed_challenges=sorted(completed),
         tracking_paused=bool(profile and profile.tracking_paused),
+        **extra,
     )
 
 

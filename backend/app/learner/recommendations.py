@@ -16,7 +16,7 @@ from .context import LearnerContext
 @dataclass
 class Recommendation:
     id: str
-    kind: str  # revise | next_topic | challenge | project | skillproof | complementary_skill | habit
+    kind: str  # revise | next_topic | challenge | project | skillproof | complementary_skill | habit | mission | interview | roadmap
     title: str
     reason: str
     action_label: str
@@ -123,8 +123,8 @@ def recommend(ctx: LearnerContext, limit: int = 6) -> list[Recommendation]:
                 kind="skillproof",
                 title="Showcase your project on SkillProof",
                 reason=f"You passed {len(passed)} project{'s' if len(passed) > 1 else ''} ({passed[0]['title']}, score {passed[0]['score']}). Recruiters value scored project work more than course completions.",
-                action_label="Open portfolio",
-                action_href="/portfolio",
+                action_label="Open SkillProof",
+                action_href="/skillproof",
                 priority=50,
             )
         )
@@ -165,6 +165,27 @@ def recommend(ctx: LearnerContext, limit: int = 6) -> list[Recommendation]:
                 priority=60,
             )
         )
+
+    # 7. Real-world missions: apply skills once basics are in place, or target a gap.
+    passed_missions = {m["id"] for m in ctx.missions if m["passed"]}
+    if ctx.struggles:
+        st = ctx.struggles[0]
+        recs.append(Recommendation(id=f"mission-focus-{st['concept']}", kind="mission", title=f"Try a practice mission focused on {st['concept']}", reason=f"Missing {st['fails']} {st['concept']} attempts in isolated exercises often means the concept hasn't clicked in context. A short business mission makes you use it on real data.", action_label="Generate mission", action_href=f"/missions?focus={st['concept']}", priority=72))
+    elif paths["joins"]["pct"] >= 0.5 and paths["aggregations"]["pct"] >= 0.3:
+        nxt_m = next((mid for mid in ("ecommerce-revenue", "customer-retention", "payment-failures", "product-performance", "customer-segmentation") if mid not in passed_missions), None)
+        if nxt_m:
+            recs.append(Recommendation(id=f"mission-{nxt_m}", kind="mission", title="Take on a real-world mission", reason=f"You've practised joins and aggregations. Missions test the same skills on a messy business problem, and a passed mission becomes project-proven evidence on SkillProof ({len(passed_missions)} passed so far).", action_label="Open mission", action_href=f"/missions/{nxt_m}", priority=74))
+
+    # 8. Interview practice once there's enough to be interviewed on.
+    if ctx.summary["challenges_completed"] >= 8:
+        last = ctx.interviews[-1] if ctx.interviews else None
+        if last is None or last["overall"] < 70:
+            why = "You've built a solid base but haven't practised explaining it out loud. Interviews test explanation as much as syntax." if last is None else f"Your last mock interview scored {last['overall']}/100; another round on {', '.join(last['revise']) or 'the same topics'} will show progress."
+            recs.append(Recommendation(id="interview-sql", kind="interview", title="Practise a SQL mock interview", reason=why, action_label="Start interview", action_href="/interviews?category=sql", priority=55))
+
+    # 9. A goal gives the roadmap something to adapt towards.
+    if ctx.goal is None and ctx.summary["attempts"] >= 3:
+        recs.append(Recommendation(id="roadmap-goal", kind="roadmap", title="Set a career goal for your roadmap", reason="With a goal, SkillSprint orders your practice, missions and interviews into stages and adjusts them as you improve.", action_label="Choose a goal", action_href="/roadmap", priority=45))
 
     if not recs:
         recs.append(

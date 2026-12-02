@@ -201,6 +201,8 @@ def evaluate(db: Session, user_id: str, m: Mission, findings: str, llm: MentorLL
         reward = rewards.to_dict(g) if g else None
 
     report = {
+        "title": m.data["title"],
+        "concepts": m.data.get("required_concepts", []),
         "overall": overall,
         "passed": passed,
         "scores": scores,

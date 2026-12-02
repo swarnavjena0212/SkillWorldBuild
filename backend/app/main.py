@@ -15,7 +15,7 @@ from .db import SessionLocal, init_db
 from .rag.embeddings import get_embedder
 from .rag.ingest import ingest
 from .missions.service import sync_catalog
-from .routers import auth, avatar, learning, mentor, missions, rewards, voice
+from .routers import auth, avatar, ecosystem, learning, mentor, missions, rewards, voice
 from .sandbox.dataset import ensure_dataset
 from .voice.voice_config import voice_settings
 
@@ -41,6 +41,7 @@ app.include_router(voice.router)
 app.include_router(voice.mentor_voice)
 app.include_router(missions.router)
 app.include_router(rewards.router)
+app.include_router(ecosystem.router)
 
 
 @app.get("/api/health")

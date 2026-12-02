@@ -223,6 +223,7 @@ class CompetitionParticipant(Base):
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_uuid)
     competition_id: Mapped[str] = mapped_column(ForeignKey("competitions.id", ondelete="CASCADE"), index=True)
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    league: Mapped[str | None] = mapped_column(String(24), nullable=True)  # display label only, never used for scoring
     registered_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
