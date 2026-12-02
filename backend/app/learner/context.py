@@ -112,6 +112,10 @@ def build_context(db: Session, user: User, now: datetime | None = None) -> Learn
     completed: set[str] = set()
     historic = 0
     attempts = correct = 0
+    # Attempts graded by the server's practice sandbox. Only these count as SkillProof evidence;
+    # browser-reported attempts still inform the mentor's advice but are treated as self-reported.
+    v_attempts = v_correct = 0
+    v_completed: set[str] = set()
     mistakes: Counter = Counter()
     projects: dict[str, dict] = {}
     day_activity: set[str] = set()
@@ -134,6 +138,12 @@ def build_context(db: Session, user: User, now: datetime | None = None) -> Learn
             stats.attempts += 1
             attempts += 1
             ok = bool(p.get("correct"))
+            if p.get("verified") is True:
+                v_attempts += 1
+                if ok:
+                    v_correct += 1
+                    if cid:
+                        v_completed.add(cid)
             if ok:
                 stats.correct += 1
                 correct += 1
@@ -203,6 +213,9 @@ def build_context(db: Session, user: User, now: datetime | None = None) -> Learn
             "accuracy_pct": pct(correct, attempts),
             "challenges_completed": historic + len(completed),
             "unique_challenges": len(completed),
+            "verified_attempts": v_attempts,
+            "verified_accuracy_pct": pct(v_correct, v_attempts),
+            "verified_unique": len(v_completed),
             "projects_completed": sum(1 for p in projects.values() if p["passed"]),
             "overall_progress_pct": round(100 * len(completed) / max(1, len(curriculum.sql()["challenges"]))),
         },

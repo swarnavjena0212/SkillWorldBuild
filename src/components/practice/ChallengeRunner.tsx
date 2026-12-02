@@ -20,6 +20,7 @@ import { unlockedPathIds } from "@/lib/progression";
 import { BADGE_MAP } from "@/data/badges";
 import { cn, dateKey } from "@/lib/utils";
 import { trackChallengeAttempt, trackChallengeSkipped } from "@/lib/session";
+import { api } from "@/lib/api";
 
 type Phase = "editing" | "evaluating" | "result" | "skipped";
 
@@ -36,6 +37,7 @@ export function ChallengeRunner({ id }: { id: string }) {
   const [result, setResult] = useState<EvaluationResult | null>(null);
   const [outcome, setOutcome] = useState<ChallengeOutcome | null>(null);
   const [showSolution, setShowSolution] = useState(false);
+  const [verified, setVerified] = useState(false);
   const [confirmSkip, setConfirmSkip] = useState(false);
   const [timed, setTimed] = useState(false);
   const [seconds, setSeconds] = useState(0);
@@ -61,9 +63,31 @@ export function ChallengeRunner({ id }: { id: string }) {
   async function submit() {
     if (phase === "evaluating" || !code.trim()) return;
     setPhase("evaluating");
-    const r = await sqlModule.evaluate(challenge, code);
+    // The browser's pattern checks give instant hints about what's missing. In server mode the
+    // verdict comes from the server, which runs the query on the practice database and records a
+    // verified attempt; only those count as evidence on SkillProof.
+    const local = await sqlModule.evaluate(challenge, code);
+    const failed = local.checks.filter((c) => !c.passed).map((c) => c.label);
+    let r: EvaluationResult = local;
+    let isVerified = false;
+    if (s.auth.mode === "server") {
+      try {
+        const v = await api<{ correct: boolean; message: string; result: { columns: string[]; rows: (string | number | null)[][] } | null }>(`/api/practice/${id}/check`, { body: { sql: code, hints_used: hints, failed_checks: failed } });
+        isVerified = true;
+        r = {
+          ...local,
+          correct: v.correct,
+          score: v.correct ? 1 : Math.min(local.score, 0.9),
+          summary: v.correct ? "Correct: verified by running your query on the practice database." : v.message,
+          preview: v.result ? { columns: v.result.columns, rows: v.result.rows.slice(0, 8).map((row) => row.map((x) => (x === null ? "NULL" : x))) } : undefined,
+        };
+      } catch {
+        /* server unreachable: fall back to the browser check, clearly labelled as not verified */
+      }
+    }
     const o = s.submitChallenge(id, r.correct, hints);
-    trackChallengeAttempt(id, r.correct, r.checks.filter((c) => !c.passed).map((c) => c.label), hints);
+    if (!isVerified) trackChallengeAttempt(id, r.correct, failed, hints); // recorded as self-reported
+    setVerified(isVerified);
     setResult(r);
     setOutcome(o);
     setPhase("result");
@@ -237,6 +261,9 @@ export function ChallengeRunner({ id }: { id: string }) {
                   <div>
                     <h2 className={cn("text-2xl font-bold", result.correct ? "text-emerald-700" : "text-rose-600")}>{result.correct ? "Correct!" : "Not quite"}</h2>
                     <p className="text-sm text-muted">{result.summary}</p>
+                    <p className={cn("mt-1 inline-flex rounded-full px-2 py-0.5 text-[11px] font-bold", verified ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800")} title={verified ? "Counts as evidence on SkillProof." : "Checked by pattern-matching in your browser; doesn't count as SkillProof evidence."}>
+                      {verified ? "Verified by the server" : "Checked in your browser · not verified"}
+                    </p>
                   </div>
                   <span className="ml-auto font-display text-2xl font-bold text-ink">{Math.round(result.score * 100)}%</span>
                 </div>

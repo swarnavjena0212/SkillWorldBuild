@@ -144,7 +144,7 @@ export function ProofView({ p }: { p: PublicProof }) {
               <Code2 className="h-5 w-5 text-violet-600" /> Challenges
             </p>
             <p className="mt-1 font-display text-3xl font-bold">{p.challenges.solved}</p>
-            <p className="text-sm text-muted">solved · {p.challenges.accuracy_pct}% recent accuracy</p>
+            <p className="text-sm text-muted">solved · <b className="text-emerald-700">{p.challenges.verified} verified by the server</b>{p.challenges.verified ? ` at ${p.challenges.accuracy_pct}% accuracy` : ""}</p>
             {p.challenges.milestones.slice(0, 4).map((m) => (
               <p key={m} className="mt-1 text-xs text-ink/80">
                 ✓ {m}

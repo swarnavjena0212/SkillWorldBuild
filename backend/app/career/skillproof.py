@@ -43,21 +43,26 @@ def get_profile(db: Session, user: User) -> SkillProofProfile:
 
 def skill_levels(ctx: LearnerContext) -> list[dict]:
     s = ctx.summary
-    attempts, acc = s["attempts"], s["accuracy_pct"]
-    path_progress = sum(p["pct"] for p in ctx.paths) / max(1, len(ctx.paths))
+    attempts = s["attempts"]
     passed_missions = [m for m in ctx.missions if m["passed"]]
     sql_interviews = [i["overall"] for i in ctx.interviews if i["category"] == "sql"]
     da_interviews = [i["overall"] for i in ctx.interviews if i["category"] == "data-analyst"]
     battle_solves = sum(b["solved"] for b in ctx.battles)
     projects_passed = [p for p in ctx.projects if p["passed"]]
 
+    v_unique, v_acc, v_attempts = s.get("verified_unique", 0), s.get("verified_accuracy_pct", 0), s.get("verified_attempts", 0)
+    self_reported = max(0, s["challenges_completed"] - v_unique)
     sql_evidence, sql_tier = [], "none"
     if attempts or ctx.missions or s["challenges_completed"]:
         sql_tier = "practised"
-        sql_evidence.append(f"{s['challenges_completed']} challenges solved" + (f", {acc}% accuracy on {attempts} recorded attempts" if attempts else ""))
+        if v_unique:
+            sql_evidence.append(f"{v_unique} challenge(s) verified by the server ({v_acc}% accuracy on {v_attempts} graded attempts)")
+        if self_reported:
+            sql_evidence.append(f"{self_reported} more self-reported (not verified)")
     demo_reasons = []
-    if s["unique_challenges"] >= 8 and acc >= 70:
-        demo_reasons.append(f"{s['unique_challenges']} distinct challenges at {acc}% accuracy")
+    # Only server-graded attempts can demonstrate a skill; self-reported counts never can.
+    if v_unique >= 8 and v_acc >= 70:
+        demo_reasons.append(f"{v_unique} distinct challenges verified at {v_acc}% accuracy")
     if sql_interviews and max(sql_interviews) >= 70:
         demo_reasons.append(f"SQL mock interview {max(sql_interviews)}/100")
     if battle_solves >= 2:
@@ -65,10 +70,15 @@ def skill_levels(ctx: LearnerContext) -> list[dict]:
     if demo_reasons:
         sql_tier = "demonstrated"
         sql_evidence += demo_reasons
-    if passed_missions or projects_passed:
+    # Guided projects are still graded in the browser, so only server-evaluated missions prove a project.
+    if passed_missions:
         sql_tier = "project_proven"
-        sql_evidence.append(f"{len(passed_missions) + len(projects_passed)} evaluated project(s) passed")
-    sql_level = round(100 * (0.4 * path_progress + 0.2 * (acc / 100 if attempts else 0) + 0.25 * min(1, len(passed_missions) / 3) + 0.15 * (max(sql_interviews, default=0) / 100)))
+        sql_evidence.append(f"{len(passed_missions)} real-world mission(s) passed (server-graded)")
+    if projects_passed:
+        sql_evidence.append(f"{len(projects_passed)} guided project(s) passed (self-reported)")
+    # The level uses server-graded evidence only (verified challenges, missions, interviews).
+    total_challenges = max(1, sum(p["total"] for p in ctx.paths))
+    sql_level = round(100 * (0.4 * min(1, v_unique / total_challenges) + 0.2 * (v_acc / 100 if v_attempts else 0) + 0.25 * min(1, len(passed_missions) / 3) + 0.15 * (max(sql_interviews, default=0) / 100)))
 
     da_tier, da_evidence = "none", []
     if ctx.missions:
@@ -136,7 +146,7 @@ def passport(db: Session, user: User, ctx: LearnerContext | None = None) -> dict
         "skills": skill_levels(ctx),
         "projects": projects(db, ctx, user.id),
         "missions": [{k: m[k] for k in ("id", "title", "score", "passed", "at")} for m in ctx.missions],
-        "challenges": {"solved": s["challenges_completed"], "accuracy_pct": s["accuracy_pct"], "paths_completed": len(milestones), "milestones": milestones},
+        "challenges": {"solved": s["challenges_completed"], "verified": s.get("verified_unique", 0), "accuracy_pct": s.get("verified_accuracy_pct", 0), "paths_completed": len(milestones), "milestones": milestones},
         "interviews": [{k: i[k] for k in ("category", "difficulty", "overall", "at")} for i in ctx.interviews[-5:]],
         "battles": [{k: b[k] for k in ("title", "rank", "score", "solved", "participants")} for b in ctx.battles],
         "disclaimer": DISCLAIMER,

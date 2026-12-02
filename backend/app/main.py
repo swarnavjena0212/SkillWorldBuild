@@ -15,8 +15,9 @@ from .db import SessionLocal, init_db
 from .rag.embeddings import get_embedder
 from .rag.ingest import ingest
 from .missions.service import sync_catalog
-from .routers import auth, avatar, ecosystem, learning, mentor, missions, rewards, voice
+from .routers import auth, avatar, ecosystem, learning, mentor, missions, practice, rewards, voice
 from .sandbox.dataset import ensure_dataset
+from .sandbox.practice import ensure_practice_dataset
 from .voice.voice_config import voice_settings
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -29,6 +30,7 @@ async def lifespan(_: FastAPI):
         ingest(db)  # no-op when the stored knowledge base already matches the documents on disk
         sync_catalog(db)
     ensure_dataset()
+    ensure_practice_dataset()
     yield
 
 
@@ -42,6 +44,7 @@ app.include_router(voice.mentor_voice)
 app.include_router(missions.router)
 app.include_router(rewards.router)
 app.include_router(ecosystem.router)
+app.include_router(practice.router)
 
 
 @app.get("/api/health")

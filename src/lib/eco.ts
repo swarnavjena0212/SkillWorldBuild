@@ -131,7 +131,7 @@ export interface Passport {
   skills: SkillLevel[];
   projects: ProofProject[];
   missions: { id: string; title: string; score: number; passed: boolean; at: string }[];
-  challenges: { solved: number; accuracy_pct: number; paths_completed: number; milestones: string[] };
+  challenges: { solved: number; verified: number; accuracy_pct: number; paths_completed: number; milestones: string[] };
   interviews: { category: string; difficulty: string; overall: number; at: string }[];
   battles: { title: string; rank: number; score: number; solved: number; participants: number }[];
   disclaimer: string;

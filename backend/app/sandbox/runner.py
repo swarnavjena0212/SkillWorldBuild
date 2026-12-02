@@ -51,7 +51,29 @@ def _authorizer(action: int, arg1, *_args) -> int:
     return sqlite3.SQLITE_OK
 
 
-def run_sql(sql: str, max_rows: int = MAX_ROWS) -> QueryResult:
+def _date_trunc(unit: str, value: str | None) -> str | None:
+    """PostgreSQL-style DATE_TRUNC for SQLite, so lessons written in Postgres syntax still run."""
+    if value is None:
+        return None
+    v, u = str(value), (unit or "").lower()
+    if u == "year":
+        return f"{v[:4]}-01-01"
+    if u == "month":
+        return f"{v[:7]}-01"
+    if u == "day":
+        return v[:10]
+    return v
+
+
+def _dataset_path(dataset: str):
+    if dataset == "practice":
+        from .practice import ensure_practice_dataset  # local import avoids a cycle
+
+        return ensure_practice_dataset()
+    return ensure_dataset()
+
+
+def run_sql(sql: str, max_rows: int = MAX_ROWS, dataset: str = "shopkart") -> QueryResult:
     sql = (sql or "").strip().rstrip(";").strip()
     if not sql:
         raise SqlError("Write a query first.")
@@ -59,8 +81,9 @@ def run_sql(sql: str, max_rows: int = MAX_ROWS) -> QueryResult:
         raise SqlError("That query is too long.")
     if not re.match(r"^\s*(with|select)\b", sql, re.I):
         raise SqlError("Only SELECT queries (optionally starting with WITH) can be run on this dataset.")
-    path = ensure_dataset()
+    path = _dataset_path(dataset)
     conn = sqlite3.connect(f"file:{path.as_posix()}?mode=ro&immutable=1", uri=True, check_same_thread=False)
+    conn.create_function("date_trunc", 2, _date_trunc, deterministic=True)
     deadline = time.monotonic() + TIME_LIMIT_S
     conn.set_progress_handler(lambda: 1 if time.monotonic() > deadline else 0, 2000)
     conn.set_authorizer(_authorizer)
@@ -105,22 +128,30 @@ def efficiency_warnings(sql: str, elapsed_ms: int) -> list[str]:
     return out
 
 
-def _norm(v):
-    if isinstance(v, float):
-        return round(v, 1)
+_MONTHISH = re.compile(r"^\d{4}-\d{2}")
+
+
+def _norm(v, month_keys: bool = False):
+    if isinstance(v, bool):
+        return int(v)
+    if isinstance(v, (int, float)):
+        return round(float(v), 1)  # 100 and 100.0 are the same answer
     if isinstance(v, str):
-        return v.strip().lower()
+        s = v.strip().lower()
+        if month_keys and _MONTHISH.match(s):
+            return s[:7]  # '2025-03-01' (DATE_TRUNC) and '2025-03' (strftime) both mean March 2025
+        return s
     return v
 
 
-def compare(user: QueryResult, expected: QueryResult, ordered: bool) -> tuple[bool, str]:
+def compare(user: QueryResult, expected: QueryResult, ordered: bool, month_keys: bool = False) -> tuple[bool, str]:
     """Objective check: same number of columns and the same rows (values rounded to 0.1)."""
     if len(user.columns) != len(expected.columns):
         return False, f"Expected {len(expected.columns)} column(s) ({', '.join(expected.columns)}), got {len(user.columns)}."
     if user.truncated or user.row_count != expected.row_count:
         return False, f"Expected {expected.row_count} row(s), got {user.row_count}{'+' if user.truncated else ''}."
-    u = [tuple(_norm(v) for v in r) for r in user.rows]
-    e = [tuple(_norm(v) for v in r) for r in expected.rows]
+    u = [tuple(_norm(v, month_keys) for v in r) for r in user.rows]
+    e = [tuple(_norm(v, month_keys) for v in r) for r in expected.rows]
     if ordered:
         if u == e:
             return True, "Correct."
@@ -128,16 +159,16 @@ def compare(user: QueryResult, expected: QueryResult, ordered: bool) -> tuple[bo
             return False, "The right rows, but not in the requested order."
     elif sorted(u, key=repr) == sorted(e, key=repr):
         return True, "Correct."
-    # Close-but-wrong: values match except numbers, a common sign of a filtering mistake.
     return False, "The values don't match the expected result. Check your filters (for example order status) and how you aggregate."
 
 
 _expected_cache: dict[str, QueryResult] = {}
 
 
-def expected_result(reference_sql: str) -> QueryResult:
-    hit = _expected_cache.get(reference_sql)
+def expected_result(reference_sql: str, dataset: str = "shopkart") -> QueryResult:
+    key = f"{dataset}:{reference_sql}"
+    hit = _expected_cache.get(key)
     if hit is None:
-        hit = run_sql(reference_sql, max_rows=MAX_ROWS)
-        _expected_cache[reference_sql] = hit
+        hit = run_sql(reference_sql, max_rows=MAX_ROWS, dataset=dataset)
+        _expected_cache[key] = hit
     return hit

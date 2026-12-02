@@ -204,6 +204,10 @@ def final_submit(db: Session, team: Team, user: User, summary: str) -> TeamSubmi
     final_words = len(summary.split())
     final = min(100, 40 + final_words) if final_words >= 20 else final_words * 2
     score = round(0.3 * technical + 0.2 * completion + 0.15 * collaboration + 0.15 * final + 0.2 * reasoning)
+    # Rewards use objective parts only (graded SQL, roles completed, members who contributed).
+    # Written parts are keyword-scored without an AI model, so they inform the report but can't be
+    # padded with keywords to earn more.
+    objective = round(0.5 * technical + 0.3 * completion + 0.2 * collaboration)
     evaluation = {
         "challenge_title": ch["title"],
         "problem": ch["problem"],
@@ -211,7 +215,8 @@ def final_submit(db: Session, team: Team, user: User, summary: str) -> TeamSubmi
         "parts": parts,
         "members": per_member,
         "feedback_mode": "rubric",
-        "note": "Each member is credited only for the role they submitted. Team rewards go to contributing members and are separate from individual rewards.",
+        "reward_basis": objective,
+        "note": "Each member is credited only for the role they submitted. Team rewards go to contributing members, are separate from individual rewards, and are based only on the objective parts of the score (graded SQL, roles completed, contribution).",
     }
     sub = TeamSubmission(team_id=team.id, submitted_by=user.id, summary=summary[:4000], evaluation=evaluation, score=score)
     db.add(sub)
@@ -220,7 +225,7 @@ def final_submit(db: Session, team: Team, user: User, summary: str) -> TeamSubmi
     base = ch["rewards"]
     for uid, m in per_member.items():
         if m["contributed"]:
-            rewards.grant(db, uid, "team", team.id, f"Team challenge: {ch['title']}", **rewards.scaled(base, score / 100))
+            rewards.grant(db, uid, "team", team.id, f"Team challenge: {ch['title']}", **rewards.scaled(base, objective / 100))
     db.commit()
     return sub
 
