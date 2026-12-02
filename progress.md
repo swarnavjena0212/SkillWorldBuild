@@ -6,6 +6,7 @@
 >
 > - **How things are built** (stack, folders, every flowchart, database): [ARCHITECTURE.md](ARCHITECTURE.md)
 > - **How to run it** (commands, keys, settings): [README.md](README.md)
+> - **What users are telling us**: [docs/user-research.md](docs/user-research.md)
 >
 > Last updated: **2 Dec 2026**, describing code at commit `76d653a`.
 
@@ -118,6 +119,7 @@ What we chose, what we didn't, and why. These are the choices most likely to be 
 | 9 | Breadth before depth: 7 features, one live skill. | Hard to prove the core loop helps learners. | Measure learning outcomes on SQL first. |
 | 10 | "League-only" SkillProof visibility means "any signed-in user". | Name overpromises. | Rename, or make leagues server-side (see #1). |
 | 11 | Interface is English-only while voice supports 11 languages. | Mixed experience. | Translate the interface if Indian-language users are a target. |
+| 12 | **Industry credibility of SkillProof isn't established yet** (user research T1, P1). Evidence is verified by our server, but employers don't know or recognise SkillProof. | The card and profile may not be taken seriously, which undercuts the core differentiator. | Map skills to industry frameworks, industry-reviewed missions, a public "how we assess" page, verification links (ideas in docs/user-research.md §6). Never present it as a formal certification. |
 
 ---
 
@@ -130,6 +132,8 @@ What we chose, what we didn't, and why. These are the choices most likely to be 
 5. **Keys for real testing:** when can we run one session with real Claude and Gnani keys?
 6. **Target users:** if Indian-language speakers are a focus, should the interface be translated?
 7. **SkillProof Card rewards:** Silver +100 XP up to Quantum +600 XP (plus resources and league points). Are these amounts right for the game's balance?
+8. **Rewards for upskillers** (user research T3): learners who aren't job hunting need their own reason to come back. Which ideas in docs/user-research.md §6 should we test first?
+9. **Industry alignment partner** (user research T1): which framework, company or practitioners should validate SkillProof for SQL and data analytics?
 
 ---
 
@@ -197,6 +201,7 @@ Never describe something as working unless it has been run and checked.
 
 | Date | Commit | Change | Why |
 | --- | --- | --- | --- |
+| 2 Dec 2026 | (research) | Started docs/user-research.md with the first interview (P1). Added risk #12 and open questions 8–9. | Ground product decisions in what users say. |
 | 2 Dec 2026 | `76d653a` | SkillProof Card with five tiers and one-time rewards. | Make verified progress visible and rewarding. |
 | 2 Dec 2026 | `4fffa15` | README table note now mentions migrations. | It still said tables are only created on startup. |
 | 2 Dec 2026 | `9fb29e9` | Recorded `e1b669f` here, in ARCHITECTURE.md and the README. | Keep the docs in step with the code. |
