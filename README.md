@@ -137,7 +137,7 @@ npx tsc --noEmit && npm run lint
 
 ## Database tables
 
-`users`, `profiles`, `learning_events`, `chat_messages` (now with `channel` text/voice in `meta`), `mentor_feedback`, `kb_chunks`, `voice_preferences`, `voice_usage` (metadata only), `game_states`, `reward_grants`, `missions`, `mission_submissions`, `mission_evaluations`, `career_roadmaps`, `interviews`, `interview_turns`, `interview_reports`, `skillproof_profiles`, `learner_profiles`, `teams`, `team_members`, `team_submissions`, `user_blocks`, `abuse_reports`, `competitions`, `competition_participants`, `competition_submissions`, `competition_results`, `competition_flags` (embedding column is `vector(EMBEDDING_DIM)` on Postgres, JSON on SQLite). Tables are created on startup.
+`users`, `profiles`, `learning_events`, `chat_messages` (now with `channel` text/voice in `meta`), `mentor_feedback`, `kb_chunks`, `voice_preferences`, `voice_usage` (metadata only), `game_states`, `reward_grants`, `missions`, `mission_submissions`, `mission_evaluations`, `career_roadmaps`, `interviews`, `interview_turns`, `interview_reports`, `skillproof_profiles`, `learner_profiles`, `teams`, `team_members`, `team_submissions`, `user_blocks`, `abuse_reports`, `competitions`, `competition_participants`, `competition_submissions`, `competition_results`, `competition_flags` (embedding column is `vector(EMBEDDING_DIM)` on Postgres, JSON on SQLite). Development creates tables on startup; production uses the Alembic migrations in `backend/migrations` (see "Database migrations" above).
 
 ## Environment variables
 
