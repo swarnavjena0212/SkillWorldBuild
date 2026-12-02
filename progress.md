@@ -154,8 +154,8 @@ What we chose, what we didn't, and why. These are the choices most likely to be 
 | 15 | `fe953c3` | Practice Arena graded on the server; SkillProof counts only verified evidence; team rewards ignore keyword padding. |
 | 16 | `03916ae` | Devil's-advocate review applied: status table, decisions, risks, open questions; detail moved to ARCHITECTURE.md. |
 | 17 | `e1b669f` | Re-ran the full feature spec against the code: all seven features present. Closed its two gaps: the game world is now saved in the database (with stale-tab protection; a reload bug found in testing was fixed), and Alembic migration scripts were added. |
-| 19 | `76d653a` | **SkillProof Card**: a credit-card-style badge with five tiers (Classic, Silver, Gold, Platinum, Quantum) earned from verified evidence. Each new tier gives a one-time reward. Learners pick an earned theme, a finish (matte, gloss, holographic) and which stats to show, and can download it as an image; it also appears on the public profile. First real use of a database migration (adds the card settings column). Browser testing fixed a seam in the holographic effect and made the card switch to a newly earned tier automatically. |
 | 18 | `9fb29e9`, `4fffa15` | Recorded `e1b669f` in this file, ARCHITECTURE.md and the README (status, decisions, risks, migration commands, table mapping, new endpoint). |
+| 19 | `76d653a` | **SkillProof Card**: a credit-card-style badge with five tiers (Classic, Silver, Gold, Platinum, Quantum) earned from verified evidence. Each new tier gives a one-time reward. Learners pick an earned theme, a finish (matte, gloss, holographic) and which stats to show, and can download it as an image; it also appears on the public profile. First real use of a database migration (adds the card settings column). Browser testing fixed a seam in the holographic effect and made the card switch to a newly earned tier automatically. |
 
 ---
 
