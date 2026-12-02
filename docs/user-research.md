@@ -2,7 +2,7 @@
 
 > A living log of conversations with potential users. Every new interview is added here using the template in §2, and what we learn feeds into [progress.md](../progress.md) (risks, open questions and next steps).
 >
-> Last updated: **2 Dec 2026** · Interviews logged: **1** (+1 pending notes)
+> Last updated: **2 Dec 2026** · Interviews logged: **1**
 
 **Privacy rule:** this repository is public. Participants are identified by an ID and first initial only, unless they've explicitly agreed to be named. Never add contact details, employers' confidential information or anything a participant asked to keep private.
 
@@ -72,7 +72,6 @@ SkillSprint makes a few big bets. Research tells us which ones hold up:
 | ID | Who | Segment | Date | Format | What we showed | Key point |
 | --- | --- | --- | --- | --- | --- | --- |
 | P1 | M., PGP RISE (C3 cohort) | Student / early professional | 2 Dec 2026 | Conversation | The idea, SkillProof and the SkillProof Card | Great idea, but SkillProof must be proven authentic and aligned with industry. Two goals exist (upskilling vs jobs); upskillers need their own reward. |
-| P2 | _pending_ | – | 2 Dec 2026 | Conversation | – | _Notes to be added._ |
 
 ---
 
@@ -103,10 +102,6 @@ SkillSprint makes a few big bets. Research tells us which ones hold up:
 - Credibility is the deciding factor for SkillProof, not features. Our server-verified evidence (`fe953c3`) is necessary but not sufficient: *we* trust it, but industry doesn't know us yet.
 - We have been designing mostly for job seekers (portfolio, interviews, shareable profile). Upskillers, who may already have a job, need a reason to come back that isn't "get hired".
 
----
-
-### P2 · _pending_
-_Notes to be added._
 
 ---
 
@@ -154,7 +149,7 @@ We must keep saying that SkillProof is not a formal certification until that is 
 2. Which industry body, framework or partner would carry the most weight for our first skill (SQL / data analytics)? (T1)
 3. What share of our target users are upskilling vs job seeking? Does it differ by programme or cohort? (T2)
 4. What reward would bring an upskiller back every week? (T3)
-5. What did P2 say? Do they agree with P1? (pending)
+5. Do other users agree with P1? The next interviews should test T1–T3 directly.
 
 ---
 
@@ -162,4 +157,5 @@ We must keep saying that SkillProof is not a formal certification until that is 
 
 | Date | Change |
 | --- | --- |
-| 2 Dec 2026 | Created this document. Added P1 (M., PGP RISE C3 cohort) and a placeholder for P2. First three themes: credibility (T1), two user groups (T2), upskiller rewards (T3). |
+| 2 Dec 2026 | Removed the P2 placeholder: only one interview so far. |
+| 2 Dec 2026 | Created this document. Added P1 (M., PGP RISE C3 cohort). First three themes: credibility (T1), two user groups (T2), upskiller rewards (T3). |
