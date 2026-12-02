@@ -7,7 +7,7 @@
 > - **How things are built** (stack, folders, every flowchart, database): [ARCHITECTURE.md](ARCHITECTURE.md)
 > - **How to run it** (commands, keys, settings): [README.md](README.md)
 >
-> Last updated: **2 Dec 2026**, describing code at commit `fe953c3`.
+> Last updated: **2 Dec 2026**, describing code at commit `e1b669f`.
 
 ---
 
@@ -31,7 +31,8 @@ How ready each part is, and how it has been tested. Labels:
 | AI Career Mentor | **Fallback** | Automated (fake AI) + browser | Offline answers until a Claude key is added. Real Claude calls have never run. |
 | Learning Twin | **Ready** | Automated + browser | Built from fixed rules over your data; **no AI is involved**, despite the name. |
 | Voice (Gnani) | **Fallback** | Automated (fake Gnani) | Hidden until a Gnani key is added. Real Gnani calls have never run. |
-| My World, XP, leagues | **Prototype** | Browser | Stored in the browser, so a user could edit them. Not trustworthy yet. |
+| My World, XP, leagues | **Prototype** (saved on server) | Automated + browser | Since `e1b669f` the world is **saved in the database** and restored on any device. The game rules still run in the browser, so values can still be edited before saving. |
+| Database migrations | **Ready** | Automated | Alembic baseline for all 29 tables; a test fails if a table changes without a migration. |
 | Guided Projects | **Prototype** | Browser | Graded in the browser; shown as self-reported on SkillProof. |
 | Python, AI Engineering, PM skills | **Coming soon** | – | Only SQL is live. |
 | Frontend automated tests | **Missing** | – | Screens are checked by hand in a browser; there are no automated UI tests. |
@@ -86,14 +87,16 @@ What we chose, what we didn't, and why. These are the choices most likely to be 
 | --- | --- | --- | --- | --- |
 | Server language | Separate **Python/FastAPI** server | Doing everything in Next.js | Python has the best AI, RAG and data tooling; it keeps keys and scoring off the browser. | Two servers to run. |
 | Dev database | **SQLite** (Postgres + pgvector for production) | Postgres everywhere | Zero setup for local work. | Single file, one process; not for production. |
-| Game world | Kept in the **browser** | Moving it to the server | It came first as a prototype and works offline. | It can be edited, so XP and leagues aren't trustworthy (see risks). |
+| Game world | **Saved in the database**, rules still in the browser | Re-writing all game rules on the server now | Persistence and cross-device play now; moving every rule (rewards, upgrades, events) to the server is a much larger job. | Values can still be edited before they're saved (see risks). |
+| Saving the world | **Revision numbers** (a stale tab's save is refused) | Last write wins | An old tab can never wipe newer progress. | The losing tab reloads the newer copy instead of merging. |
 | Evidence | Only **server-graded** work counts | Trusting browser results | SkillProof must be believable. | Offline practice counts as self-reported only. |
 | Grading SQL | **Run the query and compare results** | Matching the query text | Many correct queries look different; results don't lie. | Needed answer keys and datasets. |
 | AI's role | Explains, generates, gives feedback | Deciding scores and rewards | AI output can't be audited like fixed rules. | Two scoring paths to keep separate. |
 | No AI key | Labelled offline, rubric and template modes | Hiding features or faking AI | Honest demos without paid keys. | Rubric feedback is shallow and keyword-based. |
 | Voice | Push-to-talk clips | Live streaming | Simpler, works with Gnani's REST API. | A little slower than live. |
 | Battle players | **No fake players** | Bots to fill leaderboards | Fake results would be dishonest. | Battles look empty until people join. |
-| Schema changes | Auto-create tables | Migration tool (Alembic) | Fast early development. | Changing existing tables safely needs migrations first. |
+| Schema changes | **Alembic migrations** (auto-create kept for local dev) | Auto-create only | Versioned, reversible schema changes for production. | Every table change now needs a migration (a test enforces it). |
+| Spec table names | Fewer, combined tables | One table per name in the spec | The spec allows it ("don't blindly create every table"): e.g. mission tasks live inside `missions`, interview questions and answers share `interview_turns`, recommendations and skill evidence are computed from the shared learner context. | Mapping documented in ARCHITECTURE.md §6. |
 
 ---
 
@@ -101,13 +104,13 @@ What we chose, what we didn't, and why. These are the choices most likely to be 
 
 | # | Problem | Impact | Plan |
 | --- | --- | --- | --- |
-| 1 | XP, resources, house and league rank live in browser storage. | A user can edit their own world; leagues aren't real competition. | Move game state to the server (biggest next step). |
+| 1 | The world is now saved in the database (`e1b669f`), but the **game rules** (XP awards, upgrades, events) still run in the browser. | A determined user can edit values before they're saved; leagues aren't real competition. | Move the game rules to the server (biggest next step). |
 | 2 | Claude and Gnani have never been called with real keys. | The "AI" and "voice" claims are unproven. | One real-key smoke test each, before any demo that relies on them. |
 | 3 | Rubric (no-AI) feedback is keyword-based. | Can be gamed or miss good answers. Rewards no longer depend on it. | Use Claude feedback in production; keep rewards objective. |
 | 4 | Battles have only 4 variants per problem. | Players may share answers. | Bigger variant pools or generated parameters. |
 | 5 | Rate limits, duplicate protection, speech cache and battle finalising live in server memory. | Breaks with more than one server process. | Move to Redis or the database before scaling. |
 | 6 | No automated frontend tests. | Screen regressions are only caught by hand. | Add Playwright tests for the main journeys. |
-| 7 | No migration scripts. | Risky schema changes in production. | Add Alembic. |
+| 7 | ~~No migration scripts.~~ **Closed in `e1b669f`.** | – | Alembic added; production sets `AUTO_CREATE_TABLES=false` and runs `alembic upgrade head`. |
 | 8 | Costs unknown (Claude per answer, Gnani per minute). | Can't price the product yet. | Measure in the smoke tests; set cost settings. |
 | 9 | Breadth before depth: 7 features, one live skill. | Hard to prove the core loop helps learners. | Measure learning outcomes on SQL first. |
 | 10 | "League-only" SkillProof visibility means "any signed-in user". | Name overpromises. | Rename, or make leagues server-side (see #1). |
@@ -117,7 +120,7 @@ What we chose, what we didn't, and why. These are the choices most likely to be 
 
 ## 6. Open questions for you
 
-1. **Game state on the server?** Moving XP, house and leagues to the server makes them trustworthy, but it's a large change. When should we do it?
+1. **Game rules on the server?** The world is now saved in the database, but the rules that change it still run in the browser. Moving them to the server makes XP and leagues trustworthy, but it's a large change. When should we do it?
 2. **Weekly event damage:** the formula in `src/lib/calamity.ts` is still waiting for your balancing decision.
 3. **Next skill after SQL:** Python, Excel/Power BI, or AI Engineering?
 4. **Battles without players:** keep them as they are, or hide them until there are enough users?
@@ -145,7 +148,9 @@ What we chose, what we didn't, and why. These are the choices most likely to be 
 | 13 | `991c36f` | Screens for all seven features; dashboard "What should I do next?"; reward sync; new navigation. |
 | 14 | `d85b91f` | First version of this progress log. |
 | 15 | `fe953c3` | Practice Arena graded on the server; SkillProof counts only verified evidence; team rewards ignore keyword padding. |
-| 16 | (docs) | Devil's-advocate review applied: status table, decisions, risks, open questions; detail moved to ARCHITECTURE.md. |
+| 16 | `03916ae` | Devil's-advocate review applied: status table, decisions, risks, open questions; detail moved to ARCHITECTURE.md. |
+| 17 | `e1b669f` | Re-ran the full feature spec against the code: all seven features present. Closed its two gaps: the game world is now saved in the database (with stale-tab protection; a reload bug found in testing was fixed), and Alembic migration scripts were added. |
+| 18 | (docs) | This update. |
 
 ---
 
@@ -184,7 +189,9 @@ Never describe something as working unless it has been run and checked.
 
 | Date | Commit | Change | Why |
 | --- | --- | --- | --- |
-| 2 Dec 2026 | (docs) | Restructured this file after a devil's-advocate review; added ARCHITECTURE.md. | It oversold the product and repeated the README. |
+| 2 Dec 2026 | (docs) | Recorded `e1b669f` here, in ARCHITECTURE.md and the README. | Keep the docs in step with the code. |
+| 2 Dec 2026 | `e1b669f` | Game world saved in the database; Alembic migrations. | The spec requires database persistence (not only browser storage) and migration scripts. |
+| 2 Dec 2026 | `03916ae` | Restructured this file after a devil's-advocate review; added ARCHITECTURE.md. | It oversold the product and repeated the README. |
 | 2 Dec 2026 | `fe953c3` | Server-graded Practice Arena; verified-only SkillProof evidence; objective-only team rewards. | SkillProof evidence could be faked from the browser. |
 | 2 Dec 2026 | `d85b91f` | First progress log. | One place to understand the project. |
 | 2 Dec 2026 | `991c36f` | Screens for the seven ecosystem features. | Make them usable. |

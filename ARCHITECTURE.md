@@ -2,7 +2,7 @@
 
 > The detailed companion to [progress.md](progress.md). Start there for status, decisions and risks; come here for how things are built. Setup, commands and environment variables live in the [README](README.md) only.
 >
-> Matches commit `fe953c3` (2 Dec 2026).
+> Matches commit `e1b669f` (2 Dec 2026).
 
 ## Contents
 
@@ -47,7 +47,8 @@
 | langchain-text-splitters, rank-bm25, NumPy | Knowledge-base chunking, keyword search, vector maths. |
 | httpx | Calls to Gnani and the optional avatar service. |
 | sqlite3 (built in) | The read-only SQL sandboxes. |
-| pytest | 50 automated backend tests. |
+| pytest | 53 automated backend tests. |
+| Alembic | Versioned database migrations (`backend/migrations/`). |
 
 ### Data
 
@@ -56,7 +57,8 @@
 | SQLite `backend/skillsprint.db` (dev) / PostgreSQL + pgvector (prod) | Accounts, learning history, mentor, missions, teams, battles, rewards. |
 | `backend/data/generated/shopkart-v1.db` | Read-only ShopKart dataset for missions, battles and team SQL. |
 | `backend/data/generated/bazaar-v1.db` | Read-only practice dataset for Practice Arena grading. |
-| Browser storage (`skillsprint-state`) | The game world: XP, resources, house, streak, leagues. |
+| `game_states` table | The saved game world (XP, resources, house, streak, leagues), one row per player, with a revision number. |
+| Browser storage (`skillsprint-state`) | The working copy of the game world while you play; synced to `game_states`. |
 
 ---
 
@@ -67,6 +69,8 @@
 | `src/app/` | Every page, one folder per URL. |
 | `src/components/` | Building blocks: `world/`, `avatar/`, `mentor/`, `practice/`, `eco/` (shared pieces for the newer features), `layout/`. |
 | `src/store/game-store.ts` | Game state and actions, including `applyServerRewards`. |
+| `src/lib/game-sync.ts`, `src/components/eco/GameSync.tsx` | Restore the world at sign-in; save it in the background with revision checks. |
+| `backend/migrations/` | Alembic migration scripts (baseline: all 29 tables). |
 | `src/lib/` | API client, auth, session, voice, game rules. |
 | `backend/app/routers/` | API endpoints by feature. |
 | `backend/app/models.py`, `models_ecosystem.py` | Database tables. |
@@ -151,6 +155,26 @@ flowchart TD
     V --> P[Counts on SkillProof]
     U -.-> X[Shown as self-reported only]
 ```
+
+### Saving the game world (since `e1b669f`)
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant S as Server
+    B->>S: Sign in → GET /api/game/state
+    S-->>B: Saved world + revision (server copy wins)
+    Note over B: You play; the world changes
+    B->>S: PUT /api/game/state (world, base revision)
+    alt base revision is current
+        S-->>B: Saved, revision + 1
+    else another tab/device saved first
+        S-->>B: 409 conflict
+        B->>S: GET latest and load it
+    end
+```
+
+The last synced revision is remembered per account in the browser, so a page reload continues normally instead of being treated as a stale copy.
 
 ### Asking the AI Mentor
 
@@ -248,7 +272,7 @@ The most important design rule: **anything that becomes evidence or a reward mus
 | Team / mission written parts | Claude or keyword rubric | Feedback only; never affects rewards |
 | Interview score | Claude or keyword rubric | Practice feedback; fixed small reward only for completing |
 | Guided project pass | Browser | Self-reported |
-| XP, resources, house, league rank | Browser storage | **Not trustworthy yet** (known risk) |
+| XP, resources, house, league rank | Rules run in the browser; saved in the database | Persisted, but **not trustworthy yet** (known risk) |
 | Rewards from server features | Reward ledger | Verified, applied once |
 
 SkillProof's *Demonstrated* and *Project-proven* tiers use only verified rows.
@@ -293,7 +317,21 @@ erDiagram
 | Teams | `teams`, `team_members`, `team_submissions`, `user_blocks`, `abuse_reports` |
 | Battles | `competitions`, `competition_participants`, `competition_submissions`, `competition_results`, `competition_flags` |
 
-Tables are created on startup (`create_all`). There are no migration scripts yet, so changing an existing table needs a migration tool first.
+| Game world | `game_states` |
+
+**Migrations.** `backend/migrations/` holds Alembic scripts (baseline `d52f12143a6b` creates all 29 tables, with a pgvector column on PostgreSQL). Local development still auto-creates tables; production sets `AUTO_CREATE_TABLES=false` and runs `alembic upgrade head`. `tests/test_migrations.py` fails if a table changes without a new migration.
+
+**Spec table names → our tables** (the spec allows combining equivalent models):
+
+| Spec name | Where it lives |
+| --- | --- |
+| `mission_tasks` | `missions.data.tasks` |
+| `career_goals`, `roadmap_stages` | `career_roadmaps` (goal columns + `stages`) |
+| `interview_questions`, `interview_responses` | `interview_turns` (one row per question and answer) |
+| `skillproof_projects`, `skill_evidence` | Computed from missions, team submissions and verified events |
+| `team_challenges` | Challenge catalogue in `backend/app/teams/service.py` |
+| `learner_recommendations` | Computed by the recommendation engine from the shared learner context |
+| `learning_events`, `learner_profiles`, all others | Tables of the same name |
 
 ---
 
