@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from ..battles import service as battles
 from ..career import roadmap as roadmap_svc
+from ..career import card as skill_card
 from ..career import skillproof
 from ..db import get_db
 from ..interviews import service as interviews
@@ -95,7 +96,7 @@ def _sp_settings(sp: SkillProofProfile) -> dict:
 @router.get("/skillproof")
 def my_skillproof(user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> dict:
     sp = skillproof.get_profile(db, user)
-    return {"settings": _sp_settings(sp), "passport": skillproof.passport(db, user), "preview": skillproof.public_view(db, sp, user)}
+    return {"settings": _sp_settings(sp), "passport": skillproof.passport(db, user), "preview": {**skillproof.public_view(db, sp, user), "card": _public_card(db, user, sp)}}
 
 
 @router.put("/skillproof")
@@ -116,7 +117,7 @@ def update_skillproof(body: SkillProofIn, user: User = Depends(get_current_user)
     if body.sections is not None:
         sp.sections = {s: bool(body.sections.get(s, (sp.sections or {}).get(s, True))) for s in skillproof.SECTIONS}
     db.commit()
-    return {"settings": _sp_settings(sp), "preview": skillproof.public_view(db, sp, user)}
+    return {"settings": _sp_settings(sp), "preview": {**skillproof.public_view(db, sp, user), "card": _public_card(db, user, sp)}}
 
 
 @router.get("/skillproof/public/{handle}")
@@ -133,7 +134,38 @@ def public_skillproof(handle: str, request: Request, db: Session = Depends(get_d
     user = db.get(User, sp.user_id)
     if user is None:
         raise not_found
-    return skillproof.public_view(db, sp, user)
+    return {**skillproof.public_view(db, sp, user), "card": _public_card(db, user, sp)}
+
+
+def _public_card(db: Session, user: User, sp: SkillProofProfile) -> dict:
+    """The card face with only the fields the owner chose to show. Never grants rewards."""
+    v = skill_card.card_view(db, user, sp, grant=False)
+    show = v["settings"]["show"]
+    face = {k: val for k, val in v["face"].items() if k in ("display_name", "handle", "number", "tier_name") or show.get(k, True)}
+    return {"face": face, "theme": v["settings"]["theme"], "finish": v["settings"]["finish"], "disclaimer": v["disclaimer"]}
+
+
+@router.get("/skillproof/card")
+def get_card(user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> dict:
+    """Card status. Reaching a new tier grants its one-time reward here (deterministic, via the ledger)."""
+    sp = skillproof.get_profile(db, user)
+    return skill_card.card_view(db, user, sp)
+
+
+class CardIn(BaseModel):
+    theme: str | None = Field(default=None, max_length=16)
+    finish: str | None = Field(default=None, max_length=8)
+    show: dict[str, bool] | None = None
+
+
+@router.put("/skillproof/card")
+def update_card(body: CardIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> dict:
+    try:
+        return skill_card.update_settings(db, user, body.theme, body.finish, body.show)
+    except PermissionError as e:
+        raise HTTPException(403, str(e)) from e
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
 
 
 # ---------------------------------------------------------------- Learning Twin

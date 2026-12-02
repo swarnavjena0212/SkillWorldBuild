@@ -3,6 +3,7 @@
 import { Award, BadgeCheck, Briefcase, Code2, Mic, ShieldCheck, Trophy, Users } from "lucide-react";
 import { AvatarView } from "@/components/avatar/AvatarView";
 import { Avatar } from "@/components/shared/Avatar";
+import { SkillProofCard } from "@/components/eco/SkillProofCard";
 import { Chip, Panel } from "@/components/shared/ui";
 import { TIER_HELP, TIER_LABEL, type PublicProof, type SkillLevel, type Tier } from "@/lib/eco";
 import { cn } from "@/lib/utils";
@@ -79,6 +80,12 @@ export function ProofView({ p }: { p: PublicProof }) {
           </span>
         ))}
       </div>
+
+      {p.card && (
+        <section className="mx-auto w-full max-w-[440px]" style={{ perspective: 900 }} aria-label="SkillProof Card">
+          <SkillProofCard face={p.card.face} theme={p.card.theme} finish={p.card.finish} avatar={p.avatar && typeof p.avatar === "object" ? p.avatar : null} />
+        </section>
+      )}
 
       {p.skills && (
         <section>

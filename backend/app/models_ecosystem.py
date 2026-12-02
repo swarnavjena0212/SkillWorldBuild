@@ -138,6 +138,7 @@ class SkillProofProfile(Base):
     bio: Mapped[str] = mapped_column(Text, default="")
     visibility: Mapped[str] = mapped_column(String(16), default="private")  # private | public | league
     sections: Mapped[dict] = mapped_column(JSON, default=dict)  # sections the owner approved for sharing
+    card: Mapped[dict | None] = mapped_column(JSON, nullable=True)  # SkillProof Card: theme, finish, shown fields
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
 
 

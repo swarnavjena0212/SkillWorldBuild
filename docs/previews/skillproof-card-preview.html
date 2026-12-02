@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SkillProof Card preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Plus+Jakarta+Sans:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
+<style>
+  :root { --ink:#171a3d; --muted:#6b6f8a; --line:#e3e6f1; --bg:#f5f4fb; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:"Plus Jakarta Sans","Segoe UI",system-ui,sans-serif; }
+  main { max-width:1180px; margin:0 auto; padding:32px 20px 64px; }
+  h1 { font-family:Fredoka,"Segoe UI",system-ui,sans-serif; font-weight:600; font-size:34px; margin:0; }
+  .sub { color:var(--muted); margin:6px 0 20px; max-width:720px; }
+  .controls { display:flex; flex-wrap:wrap; gap:10px; align-items:center; background:#fff; border:1px solid var(--line); border-radius:18px; padding:12px 14px; margin-bottom:26px; }
+  .controls span { font-weight:700; font-size:13px; color:var(--muted); margin-right:4px; }
+  .controls button { border:1px solid var(--line); background:#fff; border-radius:999px; padding:7px 14px; font:600 13px "Plus Jakarta Sans","Segoe UI",system-ui,sans-serif; cursor:pointer; color:var(--ink); }
+  .controls button.on { background:#6d28d9; border-color:#6d28d9; color:#fff; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(330px,1fr)); gap:28px; }
+  .tier { background:#fff; border:1px solid var(--line); border-radius:24px; padding:18px; }
+  .tier h2 { font-family:Fredoka,"Segoe UI",system-ui,sans-serif; font-weight:600; font-size:20px; margin:16px 0 2px; display:flex; align-items:center; gap:8px; }
+  .tag { font:700 11px "Plus Jakarta Sans","Segoe UI",system-ui,sans-serif; padding:3px 9px; border-radius:999px; }
+  .tag.ok { background:#dcfce7; color:#166534; } .tag.lock { background:#fef3c7; color:#92400e; }
+  .tier p { margin:0 0 10px; color:var(--muted); font-size:14px; }
+  .req { list-style:none; padding:0; margin:0 0 12px; font-size:13.5px; }
+  .req li { display:flex; gap:8px; padding:5px 0; border-top:1px solid #f0f1f7; }
+  .req li b { margin-left:auto; font-weight:600; color:var(--muted); white-space:nowrap; }
+  .reward { background:#f5f3ff; color:#4c1d95; border-radius:12px; padding:9px 12px; font-size:13px; font-weight:600; }
+  .reward small { display:block; font-weight:400; color:#6b5ca5; }
+
+  /* ---------- the card ---------- */
+  .card { position:relative; aspect-ratio:1.586; border-radius:18px; overflow:hidden; padding:18px 20px; color:#fff; isolation:isolate; transition:transform .35s ease; box-shadow:0 18px 40px -18px rgba(23,26,61,.55), inset 0 0 0 1px rgba(255,255,255,.12); }
+  .card:hover { transform:translateY(-3px) rotateX(4deg) rotateY(-5deg); }
+  .card .top { display:flex; justify-content:space-between; align-items:flex-start; }
+  .brand { font-family:Fredoka,"Segoe UI",system-ui,sans-serif; font-weight:600; font-size:17px; letter-spacing:.2px; }
+  .brand small { display:block; font:700 9px "Plus Jakarta Sans","Segoe UI",system-ui,sans-serif; letter-spacing:2.4px; opacity:.75; margin-top:1px; }
+  .tiername { font:700 11px "Plus Jakarta Sans","Segoe UI",system-ui,sans-serif; letter-spacing:2.6px; text-transform:uppercase; opacity:.9; }
+  .chip { width:38px; height:29px; border-radius:6px; margin-top:12px; background:linear-gradient(135deg,#f3d27a,#b98b2a); position:relative; }
+  .chip::before { content:""; position:absolute; inset:7px 5px; border:1px solid rgba(80,55,10,.45); border-radius:3px; }
+  .chip::after { content:""; position:absolute; left:50%; top:4px; bottom:4px; width:1px; background:rgba(80,55,10,.45); }
+  .id { font:500 15px "JetBrains Mono",Consolas,monospace; letter-spacing:2px; margin-top:12px; }
+  .who { position:absolute; left:20px; right:20px; bottom:16px; display:flex; align-items:flex-end; gap:12px; }
+  .av { width:44px; height:44px; border-radius:50%; background:#c4b5fd; display:grid; place-items:center; font:600 16px Fredoka,"Segoe UI",system-ui,sans-serif; color:#3b0764; box-shadow:0 0 0 2px rgba(255,255,255,.6); flex:none; }
+  .name { font-weight:700; font-size:15px; line-height:1.2; }
+  .handle { font-size:11px; opacity:.75; }
+  .stats { margin-left:auto; text-align:right; font-size:10.5px; line-height:1.5; opacity:.92; }
+  .stats b { font-weight:700; }
+  .fine { position:absolute; right:20px; top:44px; font-size:8.5px; letter-spacing:.6px; opacity:.6; }
+  .sheen, .holo { position:absolute; inset:0; pointer-events:none; z-index:-0; }
+  .card > .top, .card > .chip, .card > .id { position:relative; z-index:1; }
+  .who, .fine { z-index:1; }
+  .sheen { background:linear-gradient(115deg, rgba(255,255,255,0) 35%, rgba(255,255,255,.35) 48%, rgba(255,255,255,0) 60%); z-index:2; }
+  .holo { background:linear-gradient(115deg,#ff6ad5,#c774e8,#ad8cff,#8795e8,#94d0ff,#7cf5c1,#ff6ad5); background-size:300% 300%; mix-blend-mode:overlay; opacity:.55; animation:holo 6s linear infinite; z-index:2; }
+  @keyframes holo { to { background-position:300% 0; } }
+  .matte .sheen, .matte .holo, .gloss .holo, .holofinish .sheen { display:none; }
+  .lockveil { position:absolute; inset:0; z-index:3; display:grid; place-items:center; background:rgba(15,12,35,.35); backdrop-filter:grayscale(.6); font:700 12px "Plus Jakarta Sans","Segoe UI",system-ui,sans-serif; letter-spacing:1.5px; color:#fff; }
+  .showlocks .lockveil { display:grid; } .lockveil { display:none; }
+
+  /* themes */
+  .classic { background:radial-gradient(120% 140% at 0% 0%, #3b3a8f 0%, #1f1d5c 45%, #121133 100%); }
+  .silver { color:#1f2430; background:linear-gradient(135deg,#f4f6f9 0%,#cfd5dd 35%,#eef1f5 55%,#aeb6c1 100%); box-shadow:0 18px 40px -18px rgba(23,26,61,.45), inset 0 0 0 1px rgba(255,255,255,.6); }
+  .gold { color:#3b2606; background:linear-gradient(135deg,#fff0b3 0%,#f0c75a 30%,#fbe39a 52%,#c8901f 100%); }
+  .platinum { color:#1b1d27; background:linear-gradient(140deg,#fdfdfd 0%,#d9dce3 28%,#f7f8fa 46%,#aeb3be 74%,#e9ebef 100%); }
+  .platinum::after { content:""; position:absolute; inset:0; z-index:0; background:repeating-linear-gradient(90deg,rgba(0,0,0,.025) 0 1px,transparent 1px 3px); }
+  .quantum { background:#07061a; }
+  .quantum::before { content:""; position:absolute; inset:-40%; z-index:0; background:conic-gradient(from 200deg at 60% 40%, #7c3aed, #22d3ee, #f472b6, #a78bfa, #34d399, #7c3aed); filter:blur(28px); opacity:.55; }
+  .quantum::after { content:""; position:absolute; inset:0; z-index:0; background:radial-gradient(circle at 78% 30%, rgba(255,255,255,.18) 0 1px, transparent 2px) 0 0/22px 22px, linear-gradient(160deg, transparent 40%, rgba(7,6,26,.85) 100%); }
+  .silver .av, .gold .av, .platinum .av { box-shadow:0 0 0 2px rgba(0,0,0,.15); }
+  footer { margin-top:28px; color:var(--muted); font-size:13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>SkillProof Card · preview</h1>
+  <p class="sub">Five tiers, each earned with server-verified evidence. Each new tier gives a one-time reward. Sample data shows demo player Alex Morgan; hover a card to tilt it.</p>
+
+  <div class="controls" id="controls">
+    <span>Finish</span>
+    <button data-finish="matte">Matte</button>
+    <button data-finish="gloss" class="on">Gloss</button>
+    <button data-finish="holofinish">Holographic</button>
+    <span style="margin-left:14px">Show</span>
+    <button id="locks">Locked state</button>
+  </div>
+
+  <div class="grid" id="grid"></div>
+  <footer>The card is an achievement badge: no bank or card-network logos, no payment-style number, and the face says "not a payment card". Locked themes can't be selected until their tier is earned.</footer>
+</main>
+
+<script>
+const tiers = [
+  { id:"classic", name:"Classic", tagline:"Every journey starts here.", unlocked:true, reqs:[["Create your account","done"]], reward:null },
+  { id:"silver", name:"Silver", tagline:"Practice is turning into skill.", unlocked:true, reqs:[["Solve 3 challenges verified by the server","3 / 3"]], reward:"+100 XP · 20 wood · 10 stone · 5 gold · Silver badge" },
+  { id:"gold", name:"Gold", tagline:"SQL demonstrated, not just claimed.", unlocked:false, reqs:[["Solve 8 verified challenges","5 / 8"],["Keep verified accuracy at 70%+","82%"]], reward:"+200 XP · 35 wood · 25 stone · 15 gold · Gold badge" },
+  { id:"platinum", name:"Platinum", tagline:"Proven on a real business problem.", unlocked:false, reqs:[["Reach Demonstrated level in SQL","–"],["Pass a real-world mission","1 / 1"]], reward:"+350 XP · 60 wood · 45 stone · 30 gold · 50 league pts · Platinum badge" },
+  { id:"quantum", name:"Quantum", tagline:"Interview-ready and battle-tested.", unlocked:false, reqs:[["Pass 3 real-world missions","1 / 3"],["Score 70+ in a mock interview","58"],["Solve 2 problems in Live Battles","1 / 2"]], reward:"+600 XP · 100 wood · 80 stone · 60 gold · 120 league pts · Quantum badge" },
+];
+let finish = "gloss", showLocks = false;
+function card(t) {
+  return `<div class="card ${t.id} ${finish} ${showLocks && !t.unlocked ? "showlocks" : ""}">
+    <div class="sheen"></div><div class="holo"></div>
+    <div class="top"><div class="brand">SkillSprint<small>SKILLPROOF</small></div><div class="tiername">${t.name}</div></div>
+    <div class="chip"></div>
+    <div class="fine">NOT A PAYMENT CARD</div>
+    <div class="id">SP-4F2A-9C1D</div>
+    <div class="who">
+      <div class="av">AM</div>
+      <div><div class="name">Alex Morgan</div><div class="handle">skillsprint/skillproof/alex-morgan</div></div>
+      <div class="stats"><b>SQL level 29</b> · Practised<br/>1 mission · 5 verified · since 2026</div>
+    </div>
+    <div class="lockveil">LOCKED · EARN ${t.name.toUpperCase()}</div>
+  </div>`;
+}
+function render() {
+  document.getElementById("grid").innerHTML = tiers.map(t => `
+    <section class="tier">
+      ${card(t)}
+      <h2>${t.name} <span class="tag ${t.unlocked ? "ok" : "lock"}">${t.unlocked ? "Unlocked" : "Locked"}</span></h2>
+      <p>${t.tagline}</p>
+      <ul class="req">${t.reqs.map(r => `<li>${r[0]}<b>${r[1]}</b></li>`).join("")}</ul>
+      ${t.reward ? `<div class="reward">One-time reward<small>${t.reward}</small></div>` : `<div class="reward">Starter card<small>Everyone gets this one.</small></div>`}
+    </section>`).join("");
+}
+document.getElementById("controls").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.finish) { finish = b.dataset.finish; document.querySelectorAll("[data-finish]").forEach(x => x.classList.toggle("on", x === b)); }
+  if (b.id === "locks") { showLocks = !showLocks; b.classList.toggle("on", showLocks); }
+  render();
+});
+render();
+</script>
+</body>
+</html>

@@ -5,6 +5,7 @@ import { Check, Copy, Eye, Globe2, Loader2, Lock, Save, Users } from "lucide-rea
 import { Button } from "@/components/shared/Button";
 import { Panel } from "@/components/shared/ui";
 import { ProofView } from "@/components/eco/ProofView";
+import { CardStudio } from "@/components/eco/CardStudio";
 import { ServerGate } from "@/components/eco/ServerGate";
 import { api, ApiError } from "@/lib/api";
 import type { Passport, PublicProof } from "@/lib/eco";
@@ -46,6 +47,12 @@ function SkillProofInner() {
       })
       .catch((e) => setError(e instanceof ApiError ? e.message : "Couldn't load SkillProof."));
   }, []);
+  // After a card change, refresh only the preview so unsaved profile edits in the form are kept.
+  const refreshPreview = () => {
+    api<Data>("/api/skillproof")
+      .then((d) => setData((cur) => (cur ? { ...cur, preview: d.preview, passport: d.passport } : d)))
+      .catch(() => undefined);
+  };
   if (error) return <Panel className="text-rose-700">{error}</Panel>;
   if (!data || !form)
     return (
@@ -74,6 +81,8 @@ function SkillProofInner() {
   }
   const f = form;
   return (
+    <div className="space-y-5">
+    <CardStudio onChanged={refreshPreview} />
     <div className="grid gap-5 xl:grid-cols-[360px_minmax(0,1fr)]">
       <aside className="space-y-5">
         <Panel className="space-y-4">
@@ -139,6 +148,7 @@ function SkillProofInner() {
         </p>
         <ProofView p={data.preview} />
       </div>
+    </div>
     </div>
   );
 }

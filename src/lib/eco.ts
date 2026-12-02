@@ -145,6 +145,7 @@ export interface PublicProof extends Partial<Passport> {
   bio: string;
   selected_skills: string[];
   disclaimer: string;
+  card?: { face: import("@/components/eco/SkillProofCard").CardFace; theme: import("@/components/eco/SkillProofCard").CardTheme; finish: import("@/components/eco/SkillProofCard").CardFinish; disclaimer: string };
 }
 
 export interface Battle {
