@@ -71,7 +71,7 @@
 | `src/components/` | Building blocks: `world/`, `avatar/`, `mentor/`, `practice/`, `eco/` (shared pieces for the newer features), `layout/`. |
 | `src/store/game-store.ts` | Game state and actions, including `applyServerRewards`. |
 | `src/lib/game-sync.ts`, `src/components/eco/GameSync.tsx` | Restore the world at sign-in; save it in the background with revision checks. |
-| `backend/migrations/` | Alembic migration scripts (baseline: all 29 tables). |
+| `backend/migrations/` | Alembic migration scripts (baseline 29 tables, plus Career Cards). |
 | `src/lib/` | API client, auth, session, voice, game rules. |
 | `backend/app/routers/` | API endpoints by feature. |
 | `backend/app/models.py`, `models_ecosystem.py` | Database tables. |
@@ -83,6 +83,9 @@
 | `backend/app/evaluation.py` | Shared grading (objective vs written feedback). |
 | `backend/app/rewards.py` | **The only place rewards are decided.** |
 | `backend/app/career/card.py`, `src/components/eco/{SkillProofCard,CardStudio}.tsx` | SkillProof Card: tier rules, rewards, settings; card face and studio. |
+| `backend/app/career_cards/`, `models_career.py`, `routers/career_{cards,admin}.py` | Career Cards: metrics, rule engine (`sync()` is the only issuer), opportunities and applications, notifications, roles, audit log. |
+| `src/app/(app)/{career-cards,admin,employer}/`, `src/app/cards/verify/`, `src/components/career/` | Career Cards hub, admin and employer consoles, public verification page, card face, unlock reveal, notification sync. |
+| `src/components/arena/Arena.tsx` | Arena kit for Live Battles and Leagues: stage, rank rows, VS banner, duel bars, countdowns. Visual only. |
 
 ---
 
@@ -190,6 +193,24 @@ flowchart LR
     Face --> Pub[Public profile<br/>hidden fields removed on server]
 ```
 
+### Career Cards (since `18b4a56`)
+
+```mermaid
+flowchart LR
+    E[Verified evidence<br/>in the learner context] --> M[Metrics registry]
+    M --> R{Card rules<br/>metric, op, value}
+    R -->|all met| S["sync(): the only issuer<br/>one row per user and card"]
+    S --> U[Unlocked or claimable]
+    U --> L[Reward ledger<br/>once per card]
+    U --> N[Notification, audit log]
+    U --> P[Public verify page<br/>random reference, public cards only]
+    U --> O[DEMO opportunities:<br/>reasons, no match %]
+    O -->|learner consents| A[Application<br/>snapshot frozen]
+    A --> V[Employer review<br/>one step at a time]
+```
+
+The AI mentor and recommendations only read cards; they never issue, claim or change them. Admins can create cards and revoke unlocks (with a reason, audited); learners can only claim, hide or withdraw.
+
 ### Asking the AI Mentor
 
 ```mermaid
@@ -289,6 +310,9 @@ The most important design rule: **anything that becomes evidence or a reward mus
 | XP, resources, house, league rank | Rules run in the browser; saved in the database | Persisted, but **not trustworthy yet** (known risk) |
 | Rewards from server features | Reward ledger | Verified, applied once |
 | SkillProof Card tier | Server, from verified evidence | Verified; its reward is granted once |
+| Career Card unlock | Server rules over verified evidence (`sync()`) | Verified; reward once; admins can revoke (audited) |
+| Application status | Employer or admin, one step at a time | Learner can only withdraw; never auto-shortlisted |
+| League and battle visuals | Browser (arena kit) | Display only; numbers come from the server or league engine |
 
 SkillProof's *Demonstrated* and *Project-proven* tiers use only verified rows.
 
@@ -334,7 +358,7 @@ erDiagram
 
 | Game world | `game_states` |
 
-**Migrations.** `backend/migrations/` holds Alembic scripts: baseline `d52f12143a6b` creates all 29 tables (with a pgvector column on PostgreSQL), and `5031893aab91` adds `skillproof_profiles.card` (card theme, finish and shown fields). Local development still auto-creates tables; production sets `AUTO_CREATE_TABLES=false` and runs `alembic upgrade head`. `tests/test_migrations.py` fails if a table changes without a new migration.
+**Migrations.** `backend/migrations/` holds Alembic scripts: baseline `d52f12143a6b` creates all 29 tables (with a pgvector column on PostgreSQL), `5031893aab91` adds `skillproof_profiles.card` (card theme, finish and shown fields), and `186232050ad2` adds `users.role` and the 14 Career Cards tables (`career_cards`, `user_career_cards`, `career_card_evidence`, `employer_profiles`, `employer_members`, `opportunities`, `opportunity_cards`, `applications`, `application_status_history`, `employer_challenges`, `employer_challenge_submissions`, `career_notifications`, `notification_preferences`, `audit_log`). Local development still auto-creates tables; production sets `AUTO_CREATE_TABLES=false` and runs `alembic upgrade head`. `tests/test_migrations.py` fails if a table changes without a new migration.
 
 **Spec table names → our tables** (the spec allows combining equivalent models):
 
@@ -384,3 +408,4 @@ None of these has been called with real keys yet; all are tested against fake st
 | SkillProof | Owner-approved sections only; never email or ids. |
 | Teams | Private codes, opaque member ids, block/report, no DMs. |
 | Battles | Server clock and scoring, equal problem sets, locked solves, rate limits, review-only flags. |
+| Career Cards | Unlocks from fixed rules over verified evidence; can't be bought; no match percentage; opportunities labelled DEMO; applications need consent and share a frozen snapshot; public verify uses random references and shows public cards only; roles checked on the server. |

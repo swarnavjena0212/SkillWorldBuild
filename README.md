@@ -61,6 +61,7 @@ One connected journey, built on shared services rather than separate AI systems:
 | **SkillProof** (`career/skillproof.py`) | Evidence-based passport with three tiers (Practised, Demonstrated, Project-proven), a project portfolio and an opt-in public page (private / league-only / public, per-section approval). |
 | **Interviews** (`interviews/`) | Adaptive interviewer for SQL and Data Analyst: weak answers lead to an easier follow-up on the same concept, strong ones to harder questions. Claude scoring when configured, key-point rubric otherwise. Voice via Gnani when configured. |
 | **Teams** (`teams/`) | Private invite codes, roles with one owner each, per-member deliverables, credit and rewards only for submitted work, block and report, no direct messaging. |
+| **Career Cards** (`career_cards/`) | Career badges unlocked by deterministic rules over verified evidence, one-time rewards via the ledger, claim mode, expiry and audited revoke. DEMO opportunity hub with consent-based applications, employer review, public verification (`/cards/verify/CC-...`), notifications. Admin and employer consoles at `/admin` and `/employer`. |
 | **Live Battles** (`battles/`) | Rolling schedule, equivalent randomised problem variants, server-side timing and scoring, solved problems locked, rate limits, transparent tie-breaks, review-only flags, rewards via the ledger. |
 
 ## Run it locally
@@ -95,7 +96,7 @@ Optional: `cp backend/.env.example backend/.env` and add `ANTHROPIC_API_KEY` for
 ### Tests
 
 ```bash
-npm run test:api   # 55 backend tests: auth & isolation, privacy, retrieval, recommendations, mentor, voice (Gnani mocked), practice grading, missions, roadmap, SkillProof, twin, interviews, teams, battles
+npm run test:api   # 64 backend tests: auth & isolation, privacy, retrieval, recommendations, mentor, voice (Gnani mocked), practice grading, missions, roadmap, SkillProof, twin, interviews, teams, battles, career cards
 npx tsc --noEmit && npm run lint
 ```
 
@@ -135,14 +136,20 @@ npx tsc --noEmit && npm run lint
 | GET/POST/PUT | `/api/teams` · `/join` · `/{id}` · `/roles` · `/work` · `/submit` · `/leave` · `/block` · `/report` | Team challenges |
 | GET/POST | `/api/battles` · `/{id}` · `/register` · `/submit` | Live battles, problems and leaderboards |
 | GET | `/api/home/next` | Dashboard: what should I do next? |
+| GET/POST | `/api/career-cards` · `/{id}/claim` · `/{id}/visibility` · `/seen` · `/history` | Career Cards: status, claim, public/private, history |
+| GET/POST | `/api/opportunities` · `/{id}` · `/{id}/application` · `/api/applications` · `/{id}/submit` · `/{id}/withdraw` · `/api/challenges/{id}/submit` | DEMO opportunities, consent-based applications, employer challenges |
+| GET/POST/PUT | `/api/notifications` · `/delivered` · `/preferences` | Career notifications and preferences |
+| GET | `/api/cards/verify/{reference}` | Public card verification (rate limited, public cards only) |
+| GET/POST/PATCH | `/api/employer/...` | Employer console: opportunities, applicants, status moves, challenges (employer role) |
+| GET/POST/PUT | `/api/admin/...` | Admin console: cards, unlocks and revoke, applications, audit log, employers, roles (admin role) |
 
 ## Database tables
 
-`users`, `profiles`, `learning_events`, `chat_messages` (now with `channel` text/voice in `meta`), `mentor_feedback`, `kb_chunks`, `voice_preferences`, `voice_usage` (metadata only), `game_states`, `reward_grants`, `missions`, `mission_submissions`, `mission_evaluations`, `career_roadmaps`, `interviews`, `interview_turns`, `interview_reports`, `skillproof_profiles`, `learner_profiles`, `teams`, `team_members`, `team_submissions`, `user_blocks`, `abuse_reports`, `competitions`, `competition_participants`, `competition_submissions`, `competition_results`, `competition_flags` (embedding column is `vector(EMBEDDING_DIM)` on Postgres, JSON on SQLite). Development creates tables on startup; production uses the Alembic migrations in `backend/migrations` (see "Database migrations" above).
+`users`, `profiles`, `learning_events`, `chat_messages` (now with `channel` text/voice in `meta`), `mentor_feedback`, `kb_chunks`, `voice_preferences`, `voice_usage` (metadata only), `game_states`, `reward_grants`, `missions`, `mission_submissions`, `mission_evaluations`, `career_roadmaps`, `interviews`, `interview_turns`, `interview_reports`, `skillproof_profiles`, `learner_profiles`, `teams`, `team_members`, `team_submissions`, `user_blocks`, `abuse_reports`, `competitions`, `competition_participants`, `competition_submissions`, `competition_results`, `competition_flags`, and the Career Cards tables `career_cards`, `user_career_cards`, `career_card_evidence`, `employer_profiles`, `employer_members`, `opportunities`, `opportunity_cards`, `applications`, `application_status_history`, `employer_challenges`, `employer_challenge_submissions`, `career_notifications`, `notification_preferences`, `audit_log` (embedding column is `vector(EMBEDDING_DIM)` on Postgres, JSON on SQLite). Development creates tables on startup; production uses the Alembic migrations in `backend/migrations` (see "Database migrations" above).
 
 ## Environment variables
 
-See `backend/.env.example`. Key ones: `AUTH_SECRET`, `DATABASE_URL`, `ANTHROPIC_API_KEY`, `MENTOR_MODEL` (default `claude-opus-5-5`), `EMBEDDINGS_PROVIDER` / `VOYAGE_API_KEY` / `EMBEDDING_DIM`, `LANGSMITH_TRACING` / `LANGSMITH_API_KEY`, `AVATAR_PROVIDER` / `AVATAR_API_URL` / `AVATAR_API_KEY`, `AUTO_CREATE_TABLES`, `GNANI_API_KEY` / `GNANI_STT_MODEL` / `GNANI_TTS_MODEL` / `GNANI_DEFAULT_LANGUAGE` / `GNANI_DEFAULT_VOICE` / `VOICE_ENABLED`. Frontend: `BACKEND_URL` (default `http://127.0.0.1:8000`).
+See `backend/.env.example`. Key ones: `AUTH_SECRET`, `DATABASE_URL`, `ANTHROPIC_API_KEY`, `MENTOR_MODEL` (default `claude-opus-5-5`), `EMBEDDINGS_PROVIDER` / `VOYAGE_API_KEY` / `EMBEDDING_DIM`, `LANGSMITH_TRACING` / `LANGSMITH_API_KEY`, `AVATAR_PROVIDER` / `AVATAR_API_URL` / `AVATAR_API_KEY`, `AUTO_CREATE_TABLES`, `GNANI_API_KEY` / `GNANI_STT_MODEL` / `GNANI_TTS_MODEL` / `GNANI_DEFAULT_LANGUAGE` / `GNANI_DEFAULT_VOICE` / `VOICE_ENABLED`, `ADMIN_EMAILS` (comma-separated emails that are given the admin role). Frontend: `BACKEND_URL` (default `http://127.0.0.1:8000`).
 
 ## What's mocked or limited
 
@@ -153,7 +160,7 @@ See `backend/.env.example`. Key ones: `AUTH_SECRET`, `DATABASE_URL`, `ANTHROPIC_
 - **Missions, interviews, team feedback:** without `ANTHROPIC_API_KEY` written work is scored by a transparent keyword rubric and generated missions come from verified templates; every screen labels which mode was used. Query grading is always objective.
 - **Skills:** missions, battles and team SQL parts run on the SQL module; Python and AI Engineering appear as "coming soon" (roadmap stages, interview categories, announced battles) and never block progress.
 - **League-only SkillProof:** means visible to signed-in SkillSprint learners, since leagues are simulated in the browser.
-- **Migrations:** new tables are created automatically on startup (SQLAlchemy `create_all`); a migration tool such as Alembic is the next step before production schema changes.
+- **Career Cards opportunities:** all demo data, labelled DEMO. No real employers, jobs, salaries or partnerships.
 - **Password reset:** the endpoint exists but no email provider is configured.
 - **Game state:** the world (XP, resources, house, leagues) is saved in the database and restored on any device, but the game rules still run in the browser, so values can be edited before saving. Server-decided rewards are synced in. See progress.md (Known problems & risks).
 - **SQL grading:** Practice Arena, missions, battles and team SQL are graded on the server by running the query on a read-only dataset and comparing results (`POST /api/practice/{id}/check` for practice). Offline, practice falls back to browser pattern checks labelled "not verified", which never count as SkillProof evidence. Guided projects are still graded in the browser.

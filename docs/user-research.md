@@ -2,7 +2,7 @@
 
 > A living log of conversations with potential users. Every new interview is added here using the template in §2, and what we learn feeds into [progress.md](../progress.md) (risks, open questions and next steps).
 >
-> Last updated: **2 Dec 2026** · Interviews logged: **1**
+> Last updated: **3 Dec 2026** · Interviews logged: **2**
 
 **Privacy rule:** this repository is public. Participants are identified by an ID and first initial only, unless they've explicitly agreed to be named. Never add contact details, employers' confidential information or anything a participant asked to keep private.
 
@@ -72,6 +72,7 @@ SkillSprint makes a few big bets. Research tells us which ones hold up:
 | ID | Who | Segment | Date | Format | What we showed | Key point |
 | --- | --- | --- | --- | --- | --- | --- |
 | P1 | M., PGP RISE (C3 cohort) | Student / early professional | 2 Dec 2026 | Conversation | The idea, SkillProof and the SkillProof Card | Great idea, but SkillProof must be proven authentic and aligned with industry. Two goals exist (upskilling vs jobs); upskillers need their own reward. |
+| P2 | H., undergraduate student | Student (UG) | 3 Dec 2026 | Conversation | The SkillSprint idea | Learns from podcasts. Would use a tool that turns a full YouTube podcast into questions sent weekly, to help him remember what he heard. |
 
 ---
 
@@ -102,6 +103,31 @@ SkillSprint makes a few big bets. Research tells us which ones hold up:
 - Credibility is the deciding factor for SkillProof, not features. Our server-verified evidence (`fe953c3`) is necessary but not sufficient: *we* trust it, but industry doesn't know us yet.
 - We have been designing mostly for job seekers (portfolio, interviews, shareable profile). Upskillers, who may already have a job, need a reason to come back that isn't "get hired".
 
+### P2 · H., undergraduate student
+- **Date:** 3 Dec 2026 · **Format:** conversation
+- **Who they are:** undergraduate (UG) student
+- **Goal:** learning and remembering what they learn (upskilling)
+- **What we showed:** the SkillSprint idea
+
+**What they said**
+- He likes **listening to podcasts** to learn.
+- He'd be **open to a platform that takes an entire podcast from YouTube** and **sends him questions every week**, so he actually **retains** what he heard.
+
+**What they liked**
+- The idea of being quizzed on content he already chose to consume.
+
+**Concerns or doubts**
+- None recorded.
+
+**Ideas they suggested**
+- Turn a full YouTube podcast episode into a set of questions, delivered on a weekly schedule.
+
+**Our takeaways**
+- Retention, not just access to content, is the problem he wants solved. Listening feels like learning but fades quickly; weekly questions are spaced retrieval practice.
+- It's a learning-side reward (T3): a reason to come back every week that has nothing to do with getting hired.
+- It brings learning *in* from where people already spend time, instead of asking them to start from our challenges. That's new for SkillSprint (T4).
+- Any build must respect creators' rights and YouTube's terms: work from a link the learner provides, use captions available through official means, keep only the generated questions and a link back to the source, and never re-host the audio or full transcript.
+
 
 ---
 
@@ -111,7 +137,8 @@ SkillSprint makes a few big bets. Research tells us which ones hold up:
 | --- | --- | --- | --- | --- |
 | T1 | **Credibility decides whether SkillProof matters.** A card or profile is only valuable if employers and industry see it as legitimate and aligned with real job skills. | P1 | Low (1 person) | Industry alignment and transparent assessment methods move from "nice to have" to core. |
 | T2 | **Two user groups with different goals:** upskillers (grow in their current role or explore) and job seekers (get hired). | P1 | Low (1 person) | Onboarding, rewards and the SkillProof message should adapt to the goal. |
-| T3 | **Upskillers need their own reward.** "Get hired" doesn't motivate someone who isn't job hunting. | P1 | Low (1 person) | Design and test rewards for upskillers (§6). |
+| T3 | **Upskillers need their own reward.** "Get hired" doesn't motivate someone who isn't job hunting. | P1, P2 | Low (2 people) | Design and test rewards for upskillers (§6). P2 points to remembering what you learned as a reward in itself. |
+| T4 | **Learners want help retaining what they already consume** (podcasts, videos), through spaced questions on a regular schedule. | P2 | Low (1 person) | A "bring your own content" retention loop could feed SkillSprint's practice and streaks (§6). |
 
 Confidence rises as more participants support a theme. Aim for 5+ before making a theme a product priority.
 
@@ -141,6 +168,15 @@ We must keep saying that SkillProof is not a formal certification until that is 
 | **Recognition:** "Top learner of the month", cohort leaderboards (for example within a programme like PGP RISE). | Social recognition inside a group they care about. | Pilot with one cohort. |
 | **Internal mobility use:** SkillProof used by employers for upskilling their own staff. | Gives upskillers a career reason without a job search. | Talk to 2–3 L&D or HR people. |
 
+### For T4: retention from content learners already consume
+| Idea | Why it might help | How to test |
+| --- | --- | --- |
+| **Podcast to weekly quiz:** the learner pastes a YouTube podcast link; we generate questions from its captions and send a few each week (spaced over 3–4 weeks). | Spaced retrieval is one of the best-supported ways to remember; it starts from content the learner already chose. | Hand-make questions for one episode P2 listened to, send them weekly for a month, and see whether he answers and what he remembers. |
+| **Count weekly answers toward the streak** (server-graded, like other practice). | Connects outside learning to the existing reward loop without a separate app. | Ask P2 and others whether they'd want it in SkillSprint or as a standalone tool. |
+| **Topic-tagged questions** that link to related SkillSprint challenges. | Turns passive listening into practice in the skill it was about. | Check whether learners click through from a quiz to a challenge. |
+
+Constraints for any build: only content the learner points us to, captions obtained through official means, no re-hosting of audio or full transcripts, a visible link and credit to the original creator, and AI-generated questions reviewed for accuracy before they count toward anything.
+
 ---
 
 ## 7. Open research questions
@@ -150,6 +186,8 @@ We must keep saying that SkillProof is not a formal certification until that is 
 3. What share of our target users are upskilling vs job seeking? Does it differ by programme or cohort? (T2)
 4. What reward would bring an upskiller back every week? (T3)
 5. Do other users agree with P1? The next interviews should test T1–T3 directly.
+6. How many learners learn mainly from podcasts or long videos, and would they paste links into a learning tool? (T4)
+7. What cadence and how many questions per week keeps retention without feeling like homework? (T4)
 
 ---
 
@@ -157,5 +195,6 @@ We must keep saying that SkillProof is not a formal certification until that is 
 
 | Date | Change |
 | --- | --- |
+| 3 Dec 2026 | Added P2 (H., UG student): wants weekly questions generated from YouTube podcasts to retain what he hears. New theme T4 (retention from content learners already consume); P2 also supports T3. |
 | 2 Dec 2026 | Removed the P2 placeholder: only one interview so far. |
 | 2 Dec 2026 | Created this document. Added P1 (M., PGP RISE C3 cohort). First three themes: credibility (T1), two user groups (T2), upskiller rewards (T3). |

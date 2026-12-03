@@ -8,7 +8,7 @@
 > - **How to run it** (commands, keys, settings): [README.md](README.md)
 > - **What users are telling us**: [docs/user-research.md](docs/user-research.md)
 >
-> Last updated: **2 Dec 2026**, describing code at commit `76d653a`.
+> Last updated: **3 Dec 2026**, describing code at commit `04a4086`.
 
 ---
 
@@ -26,7 +26,8 @@ How ready each part is, and how it has been tested. Labels:
 | Real-World Missions | **Ready** (feedback in **Fallback**) | Automated + browser | Query grading is objective. Written feedback is a keyword rubric until a Claude key is added. |
 | SkillProof | **Ready** | Automated + browser | Evidence tiers count only server-verified work. |
 | SkillProof Card | **Ready** | Automated + browser | Five tiers (Classic → Quantum) from verified evidence, one-time rewards, themes, finishes, image download, on the public profile. Reward amounts are a first guess (see open questions). |
-| Live Battles | **Ready** (needs players) | Automated + browser | Fair and server-scored, but leaderboards are empty until real people play. |
+| Live Battles | **Ready** (needs players) | Automated + browser | Fair and server-scored, but leaderboards are empty until real people play. Restyled as an esports arena in `04a4086` (visual only). |
+| Career Cards | **Ready** (opportunities are **DEMO**) | Automated + browser | Career badges unlocked by fixed rules over verified evidence; consent-based applications reviewed by employers. Every opportunity is labelled DEMO: there are no real employers or jobs yet. Reward amounts are a first guess. |
 | Team Challenges | **Ready** | Automated; browser for one user only | Multi-person flows are tested only in automated tests. |
 | Career Roadmap | **Ready** | Automated + browser | Python, BI and other stages are "coming soon" and never block. |
 | Interview Arena | **Fallback** | Automated + browser | Rubric scoring and typed answers until Claude and Gnani keys are added. |
@@ -34,7 +35,7 @@ How ready each part is, and how it has been tested. Labels:
 | Learning Twin | **Ready** | Automated + browser | Built from fixed rules over your data; **no AI is involved**, despite the name. |
 | Voice (Gnani) | **Fallback** | Automated (fake Gnani) | Hidden until a Gnani key is added. Real Gnani calls have never run. |
 | My World, XP, leagues | **Prototype** (saved on server) | Automated + browser | Since `e1b669f` the world is **saved in the database** and restored on any device. The game rules still run in the browser, so values can still be edited before saving. |
-| Database migrations | **Ready** | Automated | Alembic baseline for all 29 tables; a test fails if a table changes without a migration. |
+| Database migrations | **Ready** | Automated | Alembic scripts for all 43 tables; a test fails if a table changes without a migration. |
 | Guided Projects | **Prototype** | Browser | Graded in the browser; shown as self-reported on SkillProof. |
 | Python, AI Engineering, PM skills | **Coming soon** | – | Only SQL is live. |
 | Frontend automated tests | **Missing** | – | Screens are checked by hand in a browser; there are no automated UI tests. |
@@ -100,6 +101,10 @@ What we chose, what we didn't, and why. These are the choices most likely to be 
 | Schema changes | **Alembic migrations** (auto-create kept for local dev) | Auto-create only | Versioned, reversible schema changes for production. | Every table change now needs a migration (a test enforces it). |
 | SkillProof Card tiers | Unlock from **server-verified evidence** only; one-time reward per tier through the reward ledger | Unlocking from XP or level | XP still runs in the browser; evidence is trustworthy, so the card can be too. | Players who only practise offline can't upgrade the card. |
 | Card look | Clearly **not a payment card** (no network logos, no payment-style number, labelled) | A realistic credit-card copy | Avoid anything that could be mistaken for, or used as, a real card. | Slightly less "real" looking. |
+| Career Card unlocks | **Fixed rules over verified evidence** (`{metric, op, value}`), one server function issues cards | An AI judging readiness | Rules are auditable and explainable ("why did I get this?"); AI can't be audited. | Rules are coarse; new metrics need code. |
+| Matching learners to opportunities | **Reasons, no percentage** (which required cards you hold or miss) | A "92% match" score | The spec forbids a match percentage without a defined method; reasons are honest. | Less eye-catching. |
+| Employer applications | **Learner consents; a snapshot is frozen at submission** | Live profile access | Employers see only what was shared, when it was shared. | Snapshot can be out of date; learners can withdraw and re-apply. |
+| Arena look | **Esports broadcast style** (dark stage, rank slabs, VS banners), original artwork | Copying a specific game's look | Battles felt "very boring" (your feedback); keep the energy without borrowing anyone's brand. | Two visual styles in the app (light pages, dark arena). |
 | Spec table names | Fewer, combined tables | One table per name in the spec | The spec allows it ("don't blindly create every table"): e.g. mission tasks live inside `missions`, interview questions and answers share `interview_turns`, recommendations and skill evidence are computed from the shared learner context. | Mapping documented in ARCHITECTURE.md §6. |
 
 ---
@@ -119,6 +124,8 @@ What we chose, what we didn't, and why. These are the choices most likely to be 
 | 9 | Breadth before depth: 7 features, one live skill. | Hard to prove the core loop helps learners. | Measure learning outcomes on SQL first. |
 | 10 | "League-only" SkillProof visibility means "any signed-in user". | Name overpromises. | Rename, or make leagues server-side (see #1). |
 | 11 | Interface is English-only while voice supports 11 languages. | Mixed experience. | Translate the interface if Indian-language users are a target. |
+| 13 | **Career Card opportunities are demo data only.** No employer has signed up. | The hub can look like a job board without jobs. | Every item is labelled DEMO; never claim partnerships, salaries or hiring. Onboard one real employer before calling it live. |
+| 14 | Role management is bootstrapped by `ADMIN_EMAILS`. | A wrong setting would give someone admin rights. | Keep the list short; every role change is in the audit log. |
 | 12 | **Industry credibility of SkillProof isn't established yet** (user research T1, P1). Evidence is verified by our server, but employers don't know or recognise SkillProof. | The card and profile may not be taken seriously, which undercuts the core differentiator. | Map skills to industry frameworks, industry-reviewed missions, a public "how we assess" page, verification links (ideas in docs/user-research.md §6). Never present it as a formal certification. |
 
 ---
@@ -134,6 +141,8 @@ What we chose, what we didn't, and why. These are the choices most likely to be 
 7. **SkillProof Card rewards:** Silver +100 XP up to Quantum +600 XP (plus resources and league points). Are these amounts right for the game's balance?
 8. **Rewards for upskillers** (user research T3): learners who aren't job hunting need their own reason to come back. Which ideas in docs/user-research.md §6 should we test first?
 9. **Industry alignment partner** (user research T1): which framework, company or practitioners should validate SkillProof for SQL and data analytics?
+10. **Career Card rewards and thresholds:** are the unlock rules and one-time rewards right? They are a first guess.
+11. **Podcast retention idea** (user research T4, P2): should we prototype "paste a YouTube podcast, get weekly questions" by hand with a few learners before building anything?
 
 ---
 
@@ -160,6 +169,8 @@ What we chose, what we didn't, and why. These are the choices most likely to be 
 | 17 | `e1b669f` | Re-ran the full feature spec against the code: all seven features present. Closed its two gaps: the game world is now saved in the database (with stale-tab protection; a reload bug found in testing was fixed), and Alembic migration scripts were added. |
 | 18 | `9fb29e9`, `4fffa15` | Recorded `e1b669f` in this file, ARCHITECTURE.md and the README (status, decisions, risks, migration commands, table mapping, new endpoint). |
 | 19 | `76d653a` | **SkillProof Card**: a credit-card-style badge with five tiers (Classic, Silver, Gold, Platinum, Quantum) earned from verified evidence. Each new tier gives a one-time reward. Learners pick an earned theme, a finish (matte, gloss, holographic) and which stats to show, and can download it as an image; it also appears on the public profile. First real use of a database migration (adds the card settings column). Browser testing fixed a seam in the holographic effect and made the card switch to a newly earned tier automatically. |
+| 20 | `18b4a56` | **Career Cards**: career badges (e.g. Rising Talent) unlocked by fixed rules over server-verified evidence, with one-time rewards, claim mode, expiry and admin revoke. A DEMO opportunity hub where learners apply with consent (a snapshot is frozen at submission) and employers review one step at a time. Public verification by a random reference. Notifications with preferences. The mentor explains cards from evidence and suggests the next card (the open one with the fewest steps left). Admin and employer consoles; roles checked on the server. Testing found that "active days" counted unverified browser attempts; it now counts verified days only. |
+| 21 | `04a4086` | **Arena redesign** of Live Battles and Leagues after your feedback that battles looked boring: dark broadcast stage, slanted rank rows with trophies, your row pinned on top, VS banner and duel bars after a battle, countdowns. Visual only; still no fake players. |
 
 ---
 
@@ -201,6 +212,9 @@ Never describe something as working unless it has been run and checked.
 
 | Date | Commit | Change | Why |
 | --- | --- | --- | --- |
+| 3 Dec 2026 | `04a4086` | Live Battles and Leagues restyled as an esports arena. | Feedback: the battle screen was boring. |
+| 3 Dec 2026 | `18b4a56` | Career Cards, demo opportunities, employer review, public verification. | Turn verified skill into career signals, honestly. |
+| 3 Dec 2026 | (docs) | User research: added P2 (podcast retention, theme T4). Added risks #13–14 and open questions 10–11. | Record the second interview. |
 | 2 Dec 2026 | `01557a1` | Started docs/user-research.md with the first interview (P1). Added risk #12 and open questions 8–9. | Ground product decisions in what users say. |
 | 2 Dec 2026 | `76d653a` | SkillProof Card with five tiers and one-time rewards. | Make verified progress visible and rewarding. |
 | 2 Dec 2026 | `4fffa15` | README table note now mentions migrations. | It still said tables are only created on startup. |
