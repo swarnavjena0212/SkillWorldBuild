@@ -54,6 +54,8 @@ class Settings:
     session_hours: int = field(default_factory=lambda: int(os.getenv("SESSION_HOURS", "24")))
     remember_days: int = field(default_factory=lambda: int(os.getenv("REMEMBER_DAYS", "30")))
     allow_demo_login: bool = field(default_factory=lambda: _env_bool("ALLOW_DEMO_LOGIN", True))
+    # Comma-separated emails promoted to the admin role at sign-in. Roles are never set from the browser.
+    admin_emails: frozenset = field(default_factory=lambda: frozenset(e.strip().lower() for e in os.getenv("ADMIN_EMAILS", "").split(",") if e.strip()))
     # Development creates missing tables on startup. Production should set this to false and run
     # `alembic upgrade head` (see backend/migrations) so schema changes are versioned and reversible.
     auto_create_tables: bool = field(default_factory=lambda: _env_bool("AUTO_CREATE_TABLES", True))

@@ -9,6 +9,7 @@ os.environ["DATABASE_URL"] = f"sqlite:///{Path(_tmp, 'test.db').as_posix()}"
 os.environ["AUTH_SECRET"] = "test-secret-not-for-production-use-only-0123456789"
 os.environ.pop("ANTHROPIC_API_KEY", None)
 os.environ["EMBEDDINGS_PROVIDER"] = "hashing"
+os.environ["ADMIN_EMAILS"] = "career-admin@example.com"
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import pytest  # noqa: E402

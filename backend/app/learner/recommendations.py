@@ -16,7 +16,7 @@ from .context import LearnerContext
 @dataclass
 class Recommendation:
     id: str
-    kind: str  # revise | next_topic | challenge | project | skillproof | complementary_skill | habit | mission | interview | roadmap
+    kind: str  # revise | next_topic | challenge | project | skillproof | complementary_skill | habit | mission | interview | roadmap | career_card
     title: str
     reason: str
     action_label: str
@@ -186,6 +186,14 @@ def recommend(ctx: LearnerContext, limit: int = 6) -> list[Recommendation]:
     # 9. A goal gives the roadmap something to adapt towards.
     if ctx.goal is None and ctx.summary["attempts"] >= 3:
         recs.append(Recommendation(id="roadmap-goal", kind="roadmap", title="Set a career goal for your roadmap", reason="With a goal, SkillSprint orders your practice, missions and interviews into stages and adjusts them as you improve.", action_label="Choose a goal", action_href="/roadmap", priority=45))
+
+    # 10. Career Cards: a card waiting to be claimed, or the closest one to unlock.
+    car = ctx.career or {}
+    for c in car.get("claimable", [])[:1]:
+        recs.append(Recommendation(id=f"card-claim-{c['id']}", kind="career_card", title=f"Claim your {c['title']} card", reason="You meet every requirement. Claiming it records the evidence behind it and makes you eligible for linked opportunities.", action_label="Claim card", action_href=f"/career-cards?card={c['id']}", priority=80))
+    nxt = car.get("next")
+    if nxt and nxt["met"] > 0:
+        recs.append(Recommendation(id=f"card-next-{nxt['id']}", kind="career_card", title=f"Work towards the {nxt['title']} card", reason=f"You've met {nxt['met']} of {nxt['total']} requirements. Still needed: {'; '.join(nxt['missing'][:2])}.", action_label="See requirements", action_href=f"/career-cards?card={nxt['id']}", priority=58))
 
     if not recs:
         recs.append(

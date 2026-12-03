@@ -34,6 +34,8 @@ class User(Base):
     display_name: Mapped[str] = mapped_column(String(80))
     password_hash: Mapped[str] = mapped_column(String(255))
     is_demo: Mapped[bool] = mapped_column(Boolean, default=False)
+    # learner | admin | employer. Only admins can change roles; see app/career_cards/permissions.py.
+    role: Mapped[str] = mapped_column(String(16), default="learner", server_default="learner")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 

@@ -1,5 +1,6 @@
 import {
   Award,
+  BadgeCheck,
   Briefcase,
   FolderKanban,
   Home,
@@ -35,6 +36,7 @@ export const NAV: NavItem[] = [
   { href: "/battles", label: "Live Battles", short: "Battles", icon: Zap },
   { href: "/teams", label: "Team Challenges", short: "Teams", icon: Users },
   { href: "/skillproof", label: "SkillProof", short: "SkillProof", icon: Award },
+  { href: "/career-cards", label: "Career Cards", short: "Cards", icon: BadgeCheck },
   { href: "/mentor", label: "My Mentor", short: "Mentor", icon: MessageCircleHeart },
 ];
 
@@ -46,7 +48,7 @@ export const SECONDARY_NAV: NavItem[] = [
 ];
 
 /** Phones show the four most-used destinations; everything else is under "More". */
-export const MOBILE_NAV: NavItem[] = [NAV[0], NAV[2], NAV[3], NAV[9]];
+export const MOBILE_NAV: NavItem[] = ["/dashboard", "/practice", "/missions", "/mentor"].map((h) => NAV.find((n) => n.href === h)!);
 export const MORE_ICON = Briefcase;
 
 export const isActive = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);

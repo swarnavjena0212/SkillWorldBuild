@@ -11,7 +11,7 @@ from sqlalchemy import engine_from_config, pool
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from app import models, models_ecosystem  # noqa: E402,F401  (register every table)
+from app import models, models_career, models_ecosystem  # noqa: E402,F401  (register every table)
 from app.config import settings  # noqa: E402
 from app.db import Base  # noqa: E402
 

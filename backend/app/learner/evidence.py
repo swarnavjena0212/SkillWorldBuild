@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..models_ecosystem import CareerRoadmap, Competition, CompetitionResult, InterviewReport, InterviewSession, LearnerProfile, MissionEvaluation, MissionSubmission
+from ..models_ecosystem import CareerRoadmap, Competition, CompetitionResult, InterviewReport, InterviewSession, LearnerProfile, MissionEvaluation, MissionSubmission, TeamMember, TeamSubmission
 
 GOALS = {
     "data-analyst": "Become a Data Analyst",
@@ -61,7 +61,13 @@ def gather(db: Session, user_id: str, now: datetime) -> dict:
     for sess in db.scalars(select(InterviewSession).where(InterviewSession.user_id == user_id, InterviewSession.started_at >= week)):
         end = _aware(sess.ended_at) or now
         minutes += min(sess.duration_min + 5, max(0, int((end - _aware(sess.started_at)).total_seconds() // 60)))
+    # Team projects count only where this learner submitted their own part (credit follows work).
+    team_projects = 0
+    for ts in db.scalars(select(TeamSubmission).join(TeamMember, TeamMember.team_id == TeamSubmission.team_id).where(TeamMember.user_id == user_id)):
+        if ((ts.evaluation or {}).get("members") or {}).get(user_id, {}).get("contributed"):
+            team_projects += 1
     return {
+        "team_projects": team_projects,
         "missions": missions,
         "interviews": interviews,
         "battles": battles,

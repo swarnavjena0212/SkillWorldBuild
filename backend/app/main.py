@@ -15,7 +15,8 @@ from .db import SessionLocal, init_db
 from .rag.embeddings import get_embedder
 from .rag.ingest import ingest
 from .missions.service import sync_catalog
-from .routers import auth, avatar, ecosystem, game, learning, mentor, missions, practice, rewards, voice
+from .career_cards.catalog import seed as seed_career_cards
+from .routers import auth, avatar, career_admin, career_cards, ecosystem, game, learning, mentor, missions, practice, rewards, voice
 from .sandbox.dataset import ensure_dataset
 from .sandbox.practice import ensure_practice_dataset
 from .voice.voice_config import voice_settings
@@ -29,6 +30,7 @@ async def lifespan(_: FastAPI):
     with SessionLocal() as db:
         ingest(db)  # no-op when the stored knowledge base already matches the documents on disk
         sync_catalog(db)
+        seed_career_cards(db)  # inserts the initial cards and DEMO opportunities only if missing
     ensure_dataset()
     ensure_practice_dataset()
     yield
@@ -46,6 +48,9 @@ app.include_router(rewards.router)
 app.include_router(ecosystem.router)
 app.include_router(practice.router)
 app.include_router(game.router)
+app.include_router(career_cards.router)
+app.include_router(career_admin.employer)
+app.include_router(career_admin.admin)
 
 
 @app.get("/api/health")

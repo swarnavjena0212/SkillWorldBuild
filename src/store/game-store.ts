@@ -44,6 +44,8 @@ interface Actions {
   saveProjectDraft: (projectId: string, answers: Record<string, string>) => void;
   submitProject: (projectId: string, answers: Record<string, string>) => ProjectEvaluation & { newBadges: BadgeDef[] };
   markAllRead: () => void;
+  /** Server-decided notices (e.g. Career Cards) shown in the bell. */
+  addNotifications: (items: { title: string; body: string; href: string }[]) => void;
   markRead: (id: string) => void;
   toggleWaitlist: (skillId: string) => void;
   updateProfile: (p: Partial<GameData["profile"]>) => void;
@@ -336,6 +338,7 @@ export const useGameStore = create<GameStore>()(
         return { ...result, newBadges };
       },
 
+      addNotifications: (items) => set((s) => ({ notifications: [...items.map((n) => notification(n)), ...s.notifications].slice(0, 60) })),
       markAllRead: () => set((s) => ({ notifications: s.notifications.map((n) => ({ ...n, read: true })) })),
       markRead: (id) => set((s) => ({ notifications: s.notifications.map((n) => (n.id === id ? { ...n, read: true } : n)) })),
 

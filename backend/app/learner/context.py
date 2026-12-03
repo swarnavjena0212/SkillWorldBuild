@@ -66,6 +66,8 @@ class LearnerContext:
     known_concepts: list[str] = field(default_factory=list)
     dismissed_insights: list[str] = field(default_factory=list)
     focus_minutes_last7: int = 0
+    team_projects: int = 0
+    career: dict = field(default_factory=dict)  # Career Cards summary, filled in by build_context
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -98,6 +100,16 @@ class LearnerContext:
             lines.append("Mock interviews: " + "; ".join(f"{i['category']} {i['difficulty']} {i['overall']}/100" for i in self.interviews[-3:]) + ".")
         if self.battles:
             lines.append("Live battles: " + "; ".join(f"{b['title']} rank {b['rank']}" for b in self.battles[-3:]) + ".")
+        car = self.career or {}
+        if car.get("held") or car.get("claimable") or car.get("next"):
+            held = "; ".join(f"{c['title']} ({c['tier']})" for c in car.get("held", [])) or "none yet"
+            line = f"Career Cards held: {held}."
+            if car.get("claimable"):
+                line += " Ready to claim: " + ", ".join(c["title"] for c in car["claimable"]) + "."
+            if car.get("next"):
+                n = car["next"]
+                line += f" Closest next card: {n['title']} ({n['met']}/{n['total']} requirements; still needs: {'; '.join(n['missing'][:3])})."
+            lines.append(line + " Cards are unlocked only by SkillSprint's rules; they never guarantee a job.")
         if self.known_concepts:
             lines.append("Learner says they already know: " + ", ".join(self.known_concepts) + ".")
         return "\n".join(lines)
@@ -116,6 +128,8 @@ def build_context(db: Session, user: User, now: datetime | None = None) -> Learn
     # browser-reported attempts still inform the mentor's advice but are treated as self-reported.
     v_attempts = v_correct = 0
     v_completed: set[str] = set()
+    v_by_path: dict[str, set[str]] = {}
+    v_days: set[str] = set()  # days with server-verified practice in the last 7
     mistakes: Counter = Counter()
     projects: dict[str, dict] = {}
     day_activity: set[str] = set()
@@ -140,10 +154,13 @@ def build_context(db: Session, user: User, now: datetime | None = None) -> Learn
             ok = bool(p.get("correct"))
             if p.get("verified") is True:
                 v_attempts += 1
+                if age <= timedelta(days=7):
+                    v_days.add(when.date().isoformat())
                 if ok:
                     v_correct += 1
                     if cid:
                         v_completed.add(cid)
+                        v_by_path.setdefault(path, set()).add(cid)
             if ok:
                 stats.correct += 1
                 correct += 1
@@ -203,7 +220,7 @@ def build_context(db: Session, user: User, now: datetime | None = None) -> Learn
         "goal_label": GOAL_LABELS.get(profile.goal) if profile and profile.goal else None,
         "daily_minutes": profile.daily_minutes if profile else None,
     }
-    return LearnerContext(
+    ctx = LearnerContext(
         user_id=user.id,
         display_name=user.display_name,
         profile=prof,
@@ -216,6 +233,8 @@ def build_context(db: Session, user: User, now: datetime | None = None) -> Learn
             "verified_attempts": v_attempts,
             "verified_accuracy_pct": pct(v_correct, v_attempts),
             "verified_unique": len(v_completed),
+            "verified_by_path": {k: len(v) for k, v in v_by_path.items()},
+            "verified_active_days_last7": len(v_days),
             "projects_completed": sum(1 for p in projects.values() if p["passed"]),
             "overall_progress_pct": round(100 * len(completed) / max(1, len(curriculum.sql()["challenges"]))),
         },
@@ -237,6 +256,10 @@ def build_context(db: Session, user: User, now: datetime | None = None) -> Learn
         tracking_paused=bool(profile and profile.tracking_paused),
         **extra,
     )
+    from ..career_cards.summary import career_summary  # local import: Career Cards metrics read this context
+
+    ctx.career = career_summary(db, ctx)
+    return ctx
 
 
 def observations(ctx: LearnerContext) -> list[str]:

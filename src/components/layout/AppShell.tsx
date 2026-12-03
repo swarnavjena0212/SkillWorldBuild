@@ -20,6 +20,7 @@ import { levelProgress } from "@/lib/progression";
 import { TIER_MAP } from "@/data/mock-leagues";
 import { cn, fmt, recentWards, timeAgo } from "@/lib/utils";
 import { RewardSync } from "@/components/eco/RewardSync";
+import { CareerSync } from "@/components/career/CareerSync";
 import { GameSync } from "@/components/eco/GameSync";
 import { isActive, MOBILE_NAV, NAV, SECONDARY_NAV } from "./nav";
 
@@ -387,6 +388,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
       <BottomNav />
       <RewardSync />
+      <CareerSync />
       <GameSync />
     </div>
   );

@@ -20,7 +20,7 @@ SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False
 
 
 def init_db() -> None:
-    from . import models, models_ecosystem  # noqa: F401  (register tables)
+    from . import models, models_career, models_ecosystem  # noqa: F401  (register tables)
 
     if not settings.auto_create_tables:
         return  # schema is managed by Alembic migrations

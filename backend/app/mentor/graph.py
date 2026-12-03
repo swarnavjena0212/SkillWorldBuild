@@ -226,6 +226,23 @@ def _compose_offline(state: MentorState, ctx: LearnerContext, hits: list[Hit], o
         nxt.append(f"- You've already practised {', '.join(done[:3])}, so you can use these ideas straight away.")
     if nxt:
         parts += ["**What to do next**", *nxt]
+    q = state["question"].lower()
+    car = ctx.career or {}
+    if "card" in q and car:
+        # Answered from stored evidence only: why a card was earned, and what the next one needs.
+        section = ["", "**Your Career Cards**"]
+        held = car.get("held", [])
+        named = [c for c in held if c["title"].lower() in q]  # "why did I get the SQL Master card?"
+        for c in (named or held)[:3]:
+            section.append(f"- **{c['title']}** ({c['tier']}) was unlocked because: {'; '.join(c['why'][:3]) or 'its requirements were met'}.")
+        for c in car.get("claimable", [])[:2]:
+            section.append(f"- **{c['title']}** is ready to claim on the Career Cards page.")
+        if car.get("next"):
+            n = car["next"]
+            section.append(f"- Closest next card: **{n['title']}**, {n['met']} of {n['total']} requirements met. Still needed: {'; '.join(n['missing'][:3])}.")
+        if len(section) == 2:
+            section.append("- You haven't unlocked a card yet. Open Career Cards to see each card's requirements.")
+        parts += section
     if not any(p for p in parts):
         parts.append("I couldn't find anything in the knowledge base for that question yet. Try asking how SQL is used in industry, what to learn next, or which project to build.")
     return "\n".join(parts).strip()
