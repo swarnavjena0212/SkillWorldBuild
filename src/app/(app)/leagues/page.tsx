@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowDown, ArrowUp, Crosshair, Lock, Minus, Timer, Users } from "lucide-react";
-import { Button } from "@/components/shared/Button";
 import { Chip, Panel, SectionTitle } from "@/components/shared/ui";
+import { ArenaStage, ArenaTabs, ArenaTitle, cut } from "@/components/arena/Arena";
 import { ResourceIcon } from "@/components/shared/ResourceIcon";
 import { Countdown, useNow } from "@/components/shared/Countdown";
 import { LeagueBadge } from "@/components/leagues/LeagueBadge";
@@ -15,6 +15,11 @@ import { getStandings, zoneFor } from "@/lib/league";
 import { cn, fmt } from "@/lib/utils";
 
 type Tab = "week" | "friends" | "season";
+const TABS = [
+  ["week", "This week"],
+  ["friends", "Friends"],
+  ["season", "Season"],
+] as const;
 
 export default function LeaguesPage() {
   const s = useGameStore();
@@ -101,39 +106,45 @@ export default function LeaguesPage() {
       </div>
 
       <div className="grid gap-5 xl:grid-cols-[1fr_380px]">
-        <Panel>
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex gap-1 rounded-2xl bg-surface p-1" role="tablist">
-              {(
-                [
-                  ["week", "This week"],
-                  ["friends", "Friends"],
-                  ["season", "Season"],
-                ] as const
-              ).map(([k, l]) => (
-                <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn("rounded-xl px-3.5 py-1.5 text-sm font-bold", tab === k ? "bg-white text-ink shadow-soft" : "text-muted hover:text-ink")}>
-                  {l}
-                </button>
-              ))}
+        {(() => {
+          const header = (
+            <div className="mb-4">
+              <ArenaTitle title={tab === "week" ? `Top ${standings.length}` : tab === "friends" ? "Friends" : "Season"} sub={`${tier.name} League`} />
+              <div className="mt-3 flex items-end justify-between gap-3">
+                <div className="leading-tight">
+                  <p className="text-[11px] font-semibold text-sky-100/70">Tournament ends in</p>
+                  <Countdown className="font-display text-xl font-black italic tabular-nums tracking-wide" />
+                </div>
+                {tab === "week" && (
+                  <button
+                    onClick={() => document.getElementById("my-rank")?.scrollIntoView({ behavior: "smooth", block: "center" })}
+                    className="inline-flex items-center gap-1.5 bg-teal-300 px-3 py-1.5 text-sm font-black uppercase tracking-wide text-night-950 transition hover:bg-teal-200"
+                    style={cut(8)}
+                  >
+                    <Crosshair className="h-4 w-4" /> Jump to me
+                  </button>
+                )}
+              </div>
+              <div className="mt-3">
+                <ArenaTabs tabs={TABS} value={tab} onChange={setTab} />
+              </div>
             </div>
-            {tab === "week" && (
-              <Button variant="secondary" size="sm" icon={<Crosshair className="h-4 w-4" />} onClick={() => document.getElementById("my-rank")?.scrollIntoView({ behavior: "smooth", block: "center" })}>
-                Jump to me
-              </Button>
-            )}
-          </div>
-          {tab === "week" ? (
-            <Leaderboard rows={standings} tier={tier} />
+          );
+          return tab === "week" ? (
+            <Leaderboard rows={standings} tier={tier} header={header} />
           ) : (
-            <div className="grid place-items-center rounded-3xl border border-dashed border-line py-16 text-center">
-              <Users className="h-10 w-10 text-muted/60" />
-              <p className="mt-3 font-display text-xl font-semibold">{tab === "friends" ? "Friends leagues are coming soon" : "30-day seasons are coming soon"}</p>
-              <p className="mt-1 max-w-sm text-sm text-muted">
-                {tab === "friends" ? "Invite friends and neighbours to race each other in a private weekly table." : "Seasons will combine your weekly results into a season rank with exclusive cosmetic rewards."}
-              </p>
-            </div>
-          )}
-        </Panel>
+            <ArenaStage className="!p-3 sm:!p-5">
+              {header}
+              <div className="grid place-items-center py-14 text-center">
+                <Users className="h-10 w-10 text-sky-200/60" />
+                <p className="mt-3 font-display text-xl font-black uppercase italic">{tab === "friends" ? "Friends leagues are coming soon" : "30-day seasons are coming soon"}</p>
+                <p className="mt-1 max-w-sm text-sm text-sky-100/70">
+                  {tab === "friends" ? "Invite friends and neighbours to race each other in a private weekly table." : "Seasons will combine your weekly results into a season rank with exclusive cosmetic rewards."}
+                </p>
+              </div>
+            </ArenaStage>
+          );
+        })()}
 
         <aside className="space-y-5">
           <Panel>

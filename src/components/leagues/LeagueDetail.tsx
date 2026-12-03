@@ -7,6 +7,7 @@ import { Chip, Panel, SectionTitle } from "@/components/shared/ui";
 import { ResourceIcon } from "@/components/shared/ResourceIcon";
 import { LeagueBadge } from "./LeagueBadge";
 import { Leaderboard } from "./Leaderboard";
+import { ArenaTitle } from "@/components/arena/Arena";
 import { useNow } from "@/components/shared/Countdown";
 import { useGameStore } from "@/store/game-store";
 import { LEAGUE_TIERS, RIVALS, TIER_MAP } from "@/data/mock-leagues";
@@ -128,10 +129,8 @@ export function LeagueDetail({ tierId }: { tierId: LeagueTierId }) {
         </Panel>
       </div>
 
-      <Panel>
-        <SectionTitle kicker={current ? "Live this week" : "Sample cohort"} title={current ? "Your leaderboard" : `A typical ${t.name} top 10`} />
-        <Leaderboard rows={rows} tier={t} />
-      </Panel>
+      <Leaderboard rows={rows} tier={t} header={<ArenaTitle className="mb-4" title={current ? "Your leaderboard" : `${t.name} top 10`} sub={current ? "Live this week" : "Sample cohort: a typical week in this tier"} />} />
+
     </div>
   );
 }

@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, Suspense } from "react";
 import { useParams } from "next/navigation";
-import { ArrowLeft, CheckCircle2, Clock, Loader2, Lock, Medal, Send, Trophy, XCircle } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Loader2, Lock, Send, Swords, Trophy, XCircle } from "lucide-react";
 import { Button } from "@/components/shared/Button";
 import { Chip, Panel } from "@/components/shared/ui";
 import { SqlEditor } from "@/components/practice/SqlEditor";
 import { AvatarView } from "@/components/avatar/AvatarView";
 import { ServerGate } from "@/components/eco/ServerGate";
+import { ArenaPanel, ArenaStage, CountdownBlock, DuelBar, LiveDot, RankRow, VersusBanner, cut, fmtArena } from "@/components/arena/Arena";
 import { api, ApiError } from "@/lib/api";
 import { announceRewards, type Battle } from "@/lib/eco";
 import type { AvatarConfig } from "@/types/avatar";
@@ -56,7 +57,90 @@ function useServerCountdown(target: string | undefined, serverTime: string | und
   return left;
 }
 
-const fmt = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`);
+function Face({ r, size = 36 }: { r: Pick<Row, "avatar" | "display_name">; size?: number }) {
+  return r.avatar ? (
+    <AvatarView config={r.avatar} size={size} label={r.display_name} />
+  ) : (
+    <span className="grid place-items-center rounded-full bg-white/20 font-display font-black" style={{ width: size, height: size, fontSize: size * 0.42 }}>
+      {r.display_name.slice(0, 1).toUpperCase()}
+    </span>
+  );
+}
+
+function Standings({ rows, problems }: { rows: Row[]; problems: number }) {
+  const me = rows.find((r) => r.is_you);
+  return (
+    <ArenaStage className="!p-3 sm:!p-4">
+      <p className="flex items-center justify-between px-1 pb-3">
+        <span className="flex items-center gap-2 font-display text-lg font-black uppercase italic tracking-wide">
+          <Trophy className="h-5 w-5 fill-gold-400/40 text-gold-300" /> Leaderboard
+        </span>
+        <span className="text-xs font-bold text-sky-100/60">
+          {rows.length} player{rows.length === 1 ? "" : "s"}
+        </span>
+      </p>
+      {me && rows.length > 6 && (
+        <div className="mb-3">
+          <RankRow pinned you rank={me.rank} name={me.display_name} avatar={<Face r={me} />} score={me.score} sub={`${me.solved}/${problems} solved`} />
+        </div>
+      )}
+      {rows.length ? (
+        <ol className="space-y-1.5">
+          {rows.map((r) => (
+            <li key={`${r.rank}-${r.display_name}`}>
+              <RankRow rank={r.rank} name={r.display_name} you={r.is_you} avatar={<Face r={r} />} score={r.score} sub={`${r.league ?? "No league"} · ${r.solved}/${problems} solved${r.status !== "active" ? ` · ${r.status}` : ""}`} />
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <ArenaPanel className="text-center">
+          <p className="font-display text-lg font-black uppercase italic">The board is empty</p>
+          <p className="text-sm text-sky-100/70">No bots, no fake players. Register and be the first name up here.</p>
+        </ArenaPanel>
+      )}
+    </ArenaStage>
+  );
+}
+
+/** After the final whistle: you against the winner (or the top two), compared stat by stat. */
+function Breakdown({ rows, problems }: { rows: Row[]; problems: number }) {
+  const me = rows.find((r) => r.is_you);
+  const [first, second] = rows;
+  const a = me && me.rank !== 1 ? me : first;
+  const b = me && me.rank !== 1 ? first : second;
+  if (!a) return null;
+  return (
+    <ArenaStage>
+      <p className="text-center font-display text-2xl font-black uppercase italic tracking-wide text-gold-200 sm:text-3xl">Postgame breakdown</p>
+      <div className="mx-auto mt-5 max-w-2xl space-y-5">
+        {b ? (
+          <VersusBanner
+            left={{ name: a.display_name, avatar: <Face r={a} size={56} />, caption: `#${a.rank} · ${a.score} pts` }}
+            right={{ name: b.display_name, avatar: <Face r={b} size={56} />, caption: `#${b.rank} · ${b.score} pts` }}
+            leftLabel={a.is_you ? "You" : "Winner"}
+            rightLabel={b.rank === 1 ? "Winner" : "Runner-up"}
+          />
+        ) : (
+          <ArenaPanel className="text-center">
+            <p className="font-display text-xl font-black uppercase italic">{a.is_you ? `You finished #${a.rank}` : `${a.display_name} won`}</p>
+            <p className="text-sm text-sky-100/70">Only one player took part this time, so there&apos;s no one to compare against.</p>
+          </ArenaPanel>
+        )}
+        {b && (
+          <div className="space-y-2.5">
+            <DuelBar label="Points" left={a.score} right={b.score} />
+            <DuelBar label="Solved" left={a.solved} right={b.solved} format={(n) => `${n}/${problems}`} />
+          </div>
+        )}
+        {me && me.rank !== 1 && b && (
+          <p className="text-center text-sm text-sky-100/75">
+            {b.score > a.score ? `${b.score - a.score} points behind the winner.` : "Level on points; the tie-break decided it."} Accuracy counts more than speed, so clean first attempts close the gap fastest.
+          </p>
+        )}
+      </div>
+    </ArenaStage>
+  );
+}
 
 function ProblemCard({ p, battleId, live, onResult }: { p: Problem; battleId: string; live: boolean; onResult: () => void }) {
   const toast = useUi((u) => u.toast);
@@ -154,43 +238,49 @@ function BattleRoom({ id }: { id: string }) {
     );
   const live = d.status === "active";
   const me = d.leaderboard.find((r) => r.is_you);
+  const nProblems = d.problems?.length ?? 4;
   return (
     <div className="space-y-5">
       <Link href="/battles" className="inline-flex items-center gap-1 text-sm font-semibold text-muted hover:text-ink">
-        <ArrowLeft className="h-4 w-4" /> All battles
+        <ArrowLeft className="h-4 w-4" /> Battle Arena
       </Link>
-      <section className="flex flex-col gap-4 rounded-[28px] bg-night-900 p-6 text-white shadow-lift sm:flex-row sm:items-center">
-        <div className="flex-1">
-          <div className="flex flex-wrap gap-2">
-            <Chip tone="dark">{live ? "Live now" : d.status === "upcoming" ? "Starts soon" : "Final results"}</Chip>
-            <Chip tone="dark">{d.participants} players</Chip>
+      <ArenaStage>
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-center">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+              {live ? <LiveDot label="Live now" /> : <span className="rounded-full bg-white/10 px-2.5 py-0.5 uppercase tracking-wider">{d.status === "upcoming" ? "Starts soon" : "Final results"}</span>}
+              <span className="rounded-full bg-white/10 px-2.5 py-0.5">{d.participants} players</span>
+              <span className="rounded-full bg-white/10 px-2.5 py-0.5">{d.difficulty}</span>
+            </div>
+            <h2 className="mt-3 font-display text-3xl font-black uppercase italic leading-none tracking-wide sm:text-5xl">{d.title}</h2>
+            <p className="mt-2 max-w-xl text-sky-100/80">{d.description}</p>
           </div>
-          <h2 className="mt-2 text-3xl font-bold">{d.title}</h2>
-          <p className="text-white/70">{d.description}</p>
+          <div className="flex gap-3">
+            {left !== null && d.status !== "completed" && (
+              <div className="bg-white/[0.08] px-5 py-3 ring-1 ring-sky-300/25" style={cut(12)}>
+                <CountdownBlock label={live ? "Battle ends in" : "Starts in"} value={fmtArena(left)} />
+                <p className="text-[10px] text-sky-100/50">server time</p>
+              </div>
+            )}
+            {me && (
+              <div className="bg-gold-400/15 px-5 py-3 text-center ring-1 ring-gold-300/40" style={cut(12)}>
+                <p className="text-[11px] font-semibold text-gold-200">Your rank</p>
+                <p className="font-display text-3xl font-black italic">#{me.rank}</p>
+                <p className="text-xs text-sky-100/70">{me.score} pts</p>
+              </div>
+            )}
+          </div>
         </div>
-        {left !== null && d.status !== "completed" && (
-          <div className="rounded-2xl bg-white/10 px-5 py-3 text-center">
-            <p className="text-xs font-bold uppercase tracking-wider text-white/60">{live ? "Ends in" : "Starts in"}</p>
-            <p className="flex items-center gap-2 font-display text-3xl font-bold tabular-nums">
-              <Clock className="h-6 w-6" /> {fmt(left)}
-            </p>
-            <p className="text-[11px] text-white/50">server time</p>
-          </div>
-        )}
-        {me && (
-          <div className="rounded-2xl bg-gold-400/20 px-5 py-3 text-center">
-            <p className="text-xs font-bold uppercase tracking-wider text-gold-200">Your rank</p>
-            <p className="font-display text-3xl font-bold">#{me.rank}</p>
-            <p className="text-sm text-white/70">{me.score} pts</p>
-          </div>
-        )}
-      </section>
+      </ArenaStage>
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
+      {d.status === "completed" && <Breakdown rows={d.leaderboard} problems={nProblems} />}
+
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_420px]">
         <div className="min-w-0 space-y-4">
           {!d.registered && d.status !== "completed" && (
             <Panel className="text-center">
-              <p className="font-display text-lg font-semibold">You&apos;re not registered yet</p>
+              <Swords className="mx-auto h-8 w-8 text-violet-600" />
+              <p className="mt-2 font-display text-lg font-semibold">You&apos;re not in this battle yet</p>
               <p className="text-sm text-muted">Entry: {d.entry}</p>
               <Button className="mt-3" onClick={register}>
                 Register
@@ -214,34 +304,8 @@ function BattleRoom({ id }: { id: string }) {
             </ul>
           </Panel>
         </div>
-        <aside>
-          <Panel className="p-0 sm:p-0">
-            <p className="flex items-center gap-2 px-5 pt-5 font-display text-lg font-semibold">
-              <Trophy className="h-5 w-5 text-gold-500" /> Leaderboard
-            </p>
-            {d.leaderboard.length ? (
-              <ol className="mt-3 divide-y divide-line">
-                {d.leaderboard.map((r) => (
-                  <li key={`${r.rank}-${r.display_name}`} className={cn("flex items-center gap-3 px-5 py-2.5", r.is_you && "bg-violet-50")}>
-                    <span className="w-7 text-center font-display font-bold">{r.rank <= 3 ? <Medal className={cn("mx-auto h-5 w-5", r.rank === 1 ? "text-gold-500" : r.rank === 2 ? "text-slate-400" : "text-amber-700")} /> : r.rank}</span>
-                    {r.avatar ? <AvatarView config={r.avatar} size={32} /> : <span className="h-8 w-8 rounded-full bg-surface-2" />}
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold">
-                        {r.display_name}
-                        {r.is_you && " (you)"}
-                      </span>
-                      <span className="block text-xs text-muted">
-                        {r.league ?? "–"} · {r.solved}/4 solved · {r.status}
-                      </span>
-                    </span>
-                    <span className="font-display font-semibold tabular-nums">{r.score}</span>
-                  </li>
-                ))}
-              </ol>
-            ) : (
-              <p className="px-5 pb-5 pt-2 text-sm text-muted">No players yet. Register to be the first.</p>
-            )}
-          </Panel>
+        <aside className="xl:sticky xl:top-24 xl:self-start">
+          <Standings rows={d.leaderboard} problems={nProblems} />
         </aside>
       </div>
     </div>
